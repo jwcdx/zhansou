@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://EXAMPLE.github.io/zhansou/sitemap.xml
+Sitemap: https://jwcdx.github.io/zhansou/sitemap.xml
