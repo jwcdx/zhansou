@@ -23,7 +23,7 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; background:#0a0608; font-family:"PingFang SC","Microsoft YaHei",monospace; position:fixed; inset:0; overscroll-behavior:none; }
   #stage { position:absolute; top:0; left:0; overflow:hidden; transform-origin:0 0; background:#120a10; touch-action:none; }
-  #game { width:100%; height:100%; display:block; filter:saturate(0.82) contrast(1.14) brightness(0.94); }
+  #game { width:100%; height:100%; display:block; filter:saturate(0.78) contrast(1.18) brightness(0.92); }
   .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#f2e8d8; text-align:center; z-index:20; background:linear-gradient(180deg, rgba(18,14,28,.30) 0%, rgba(12,9,20,.55) 55%, rgba(6,5,10,.92) 100%); transition:opacity .5s; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   /* 弹性占位：内容不足时居中，超高时可滚动，保证按钮永远可达 */
   #title::before, #title::after { content:''; display:block; flex:1 1 12px; min-height:12px; }
@@ -110,11 +110,18 @@
   #ultname.show .un2 { opacity:1; transform:scale(1); }
   .tbtn.ult { right:30px; bottom:222px; width:80px; height:80px; line-height:80px; border-color:rgba(255,190,80,.85); color:#ffd060; font-size:15px; }
   .tbtn.ready { box-shadow:0 0 20px rgba(255,190,80,.75), inset 0 0 14px rgba(255,160,40,.5); }
-  #objective { color:#e8c060; font-size:13px; letter-spacing:2px; margin-top:9px; text-shadow:0 0 8px #000; }
+  /* 任务横幅：独立背景条 + 左侧金色描边，与下方器官标签彻底分层，不再糊成一团 */
+  #objective { color:#f0d080; font-size:13px; letter-spacing:1.5px; margin-top:12px;
+    padding:6px 12px; max-width:430px; line-height:1.5;
+    background:linear-gradient(90deg, rgba(28,18,12,.88), rgba(18,12,16,.55));
+    border-left:3px solid #c89038; border-radius:2px; text-shadow:0 1px 3px #000; }
   #compass { font-size:26px; color:#ff5030; text-shadow:0 0 10px rgba(255,60,30,.9); margin-left:60px; transform-origin:center; }
-  #organs { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; max-width:520px; }
-  .organ { padding:3px 9px; font-size:12px; letter-spacing:2px; border:1px solid #4a3a2a; color:#5a5044; background:rgba(10,6,4,.6); }
-  .organ.got { color:#ffd070; border-color:#a06a20; text-shadow:0 0 8px rgba(255,180,60,.6); }
+  /* 器官标签：未获得更暗更小、拉大间距，降低视觉噪音；已获得才点亮 */
+  #organs { margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; max-width:470px; padding-top:6px;
+    border-top:1px solid rgba(120,90,60,.22); }
+  .organ { padding:2px 7px; font-size:10px; letter-spacing:1px; border:1px solid rgba(90,70,50,.4);
+    color:#4a4038; background:rgba(10,6,4,.45); opacity:.75; }
+  .organ.got { color:#ffd070; border-color:#a06a20; background:rgba(60,36,12,.6); opacity:1; text-shadow:0 0 8px rgba(255,180,60,.6); }
   #skills { position:absolute; bottom:24px; right:26px; display:none; gap:10px; pointer-events:none; }
   .skill { width:64px; height:64px; border:1px solid #8a6a30; border-radius:8px; background:rgba(20,10,6,.7); color:#ffd88a; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; overflow:hidden; }
   .skill .nm { font-size:13px; letter-spacing:2px; }
@@ -491,7 +498,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.98;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x6d879e);
+scene.background = new THREE.Color(0x5c7a94);
 scene.fog = new THREE.Fog(0xd8a488, 130, 470);
 
 // ============ 贴图资源（程序化生成）============
@@ -621,6 +628,14 @@ const TOON_RAMP = (function(){
 const _toonCache = {};
 const _tmpHSL = {h:0,s:0,l:0};
 // 日漫调色：整体提亮 + 提高饱和，暗色不死黑
+// 岩石专用暗色阶：暗部压到 40，避免岩石被提亮成浅紫塑料感
+const ROCK_RAMP = (function(){
+  const data = new Uint8Array(4*4);
+  const vals = [32, 88, 144, 200];
+  for(let i=0;i<4;i++){ data[i*4]=vals[i]; data[i*4+1]=vals[i]; data[i*4+2]=vals[i]; data[i*4+3]=255; }
+  const t = new THREE.DataTexture(data,4,1,THREE.RGBAFormat);
+  t.magFilter=THREE.NearestFilter; t.minFilter=THREE.NearestFilter; t.needsUpdate=true; return t;
+})();
 function animeTone(color){
   const c = new THREE.Color(color);
   c.getHSL(_tmpHSL);
@@ -962,7 +977,7 @@ const sky = skyNight;   // 旧引用兼容
 
 // ============ 大整改 · 昼夜轮转（日漫：蓝调夜 ↔ 暖金昼）============
 const _dayMul = new THREE.Color(1,1,1);
-const _dayFogN = new THREE.Color(0x1e2638), _dayFogD = new THREE.Color(0x8598a8);
+const _dayFogN = new THREE.Color(0x141c2c), _dayFogD = new THREE.Color(0x71899c);
 const _dayColN = new THREE.Color(1,1,1), _dayColD = new THREE.Color(1.04,1.02,0.98);
 const _moonN = new THREE.Color(0xf4ecd8), _moonD = new THREE.Color(0xffc46a);
 const _mlN = new THREE.Color(0xa8bce8), _mlD = new THREE.Color(0xffe6bc);
@@ -1345,10 +1360,10 @@ function deadTree(x,z,s){
   const cDT = addColC(x, z, 0.55*(s||1));
   regPlace(g, 0.55*(s||1), (a,b)=>{ cDT.x=a; cDT.z=b; });
 }
-const _ROCK_M = new THREE.MeshToonMaterial({color:0x2a2730, gradientMap:TOON_RAMP, flatShading:true});
-const _ROCK_D = new THREE.MeshToonMaterial({color:0x1a181f, gradientMap:TOON_RAMP, flatShading:true});
-const _ROCK_L = new THREE.MeshToonMaterial({color:0x34313b, gradientMap:TOON_RAMP, flatShading:true});
-const _MOSS_M = new THREE.MeshStandardMaterial({color:0x445c38, roughness:1, flatShading:true});
+const _ROCK_M = new THREE.MeshToonMaterial({color:0x342c25, gradientMap:ROCK_RAMP, flatShading:true});
+const _ROCK_D = new THREE.MeshToonMaterial({color:0x1f1a16, gradientMap:ROCK_RAMP, flatShading:true});
+const _ROCK_L = new THREE.MeshToonMaterial({color:0x42382e, gradientMap:ROCK_RAMP, flatShading:true});
+const _MOSS_M = new THREE.MeshStandardMaterial({color:0x354028, roughness:1, flatShading:true});
 // 层叠岩：多层破碎岩盘错落堆叠，呈现沉积岩层理，是连绵岩脉的基本单元
 // 自然岩山：嶙峋峭壁主体 + 多级层叠悬崖 + 崩落碎岩，壮观且有自然层理
 function rock(x,z,s,noReg){
@@ -3829,10 +3844,12 @@ const _MB = {
 };
 function mobMats(color){
   return {
-    skin: new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(0.66), gradientMap:TOON_RAMP, flatShading:true, emissive:0xffffff, emissiveIntensity:0.05}),
-    dark: toonMat(0x1a1216,{flatShading:true}),
-    bone: toonMat(0xd8c9ad,{flatShading:true}),
-    eye:  new THREE.MeshBasicMaterial({color:0xff3a1c}),
+    skin: new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(0.52), gradientMap:TOON_RAMP, flatShading:true}),
+    dark: toonMat(0x100b0e,{flatShading:true}),
+    bone: toonMat(0x8f8677,{flatShading:true}),
+    eye:  new THREE.MeshBasicMaterial({color:0xff2a10}),
+    flesh: toonMat(0x5a0e14,{flatShading:true}),   // 血肉/口腔暗红
+    crack: toonMat(0x1a0808,{flatShading:true}),   // 狰狞裂纹
   };
 }
 function mobFinish(g, scale, skinMat, arms, head, body){
@@ -3871,7 +3888,7 @@ function makeHumanoid(scale, color){
   [-1,1].forEach(s=>{
     const horn=new THREE.Mesh(_MB.spike,M.bone); horn.position.set(s*0.3,0.4,0); horn.rotation.z=-s*0.5; horn.scale.set(1,1.4,1); hd.add(horn);
     const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.15,0.07,0.48); eye.scale.set(1,0.7,0.6); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff2010,transparent:true,opacity:0.6,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff1408,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
     eg.position.copy(eye.position); eg.scale.setScalar(0.7); hd.add(eg);
   });
   for(let k=-1;k<=1;k++){ const f=new THREE.Mesh(_MB.fang,M.bone); f.position.set(k*0.13,-0.22,0.5); f.rotation.x=0.25; hd.add(f); }
@@ -3922,7 +3939,7 @@ function makeBeast(scale, color){
   [-1,1].forEach(s=>{
     const ear=new THREE.Mesh(_MB.spike,M.skin); ear.position.set(s*0.34,0.46,-0.06); ear.rotation.z=-s*0.3; ear.scale.set(0.8,1.1,0.6); hd.add(ear);
     const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.24,0.13,0.42); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff2010,transparent:true,opacity:0.6,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff1408,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
     eg.position.copy(eye.position); eg.scale.setScalar(0.72); hd.add(eg);
     const fang=new THREE.Mesh(_MB.fang,M.bone); fang.position.set(s*0.16,-0.34,0.72); fang.rotation.x=Math.PI*0.86; hd.add(fang);
   });
@@ -3966,7 +3983,7 @@ function makeInsect(scale, color){
   const skull=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42,1),shell); hd.add(skull);
   [-1,1].forEach(s=>{
     const eye=new THREE.Mesh(_MB.eyeL,M.eye); eye.position.set(s*0.26,0.12,0.24); eye.scale.set(1,0.9,0.7); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff2010,transparent:true,opacity:0.62,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff1408,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
     eg.position.copy(eye.position); eg.scale.setScalar(0.85); hd.add(eg);
     // 大颚
     const mand=new THREE.Mesh(_MB.fang,M.bone); mand.position.set(s*0.2,-0.2,0.46); mand.rotation.x=Math.PI*0.7; mand.rotation.z=s*0.35; mand.scale.set(1.4,1.6,1); hd.add(mand);
@@ -3993,6 +4010,46 @@ function makeInsect(scale, color){
   }
   return mobFinish(g,scale,M.skin,arms,hd,body);
 }
+// 狰狁化：给三类怪物补血盆大口、密布獠牙、狰狞裂纹与血纹，去除可爱感
+function addGrimDetail(g, kind){
+  const M = { flesh: toonMat(0x5a0e14,{flatShading:true}), crack: toonMat(0x140608,{flatShading:true}), bone: toonMat(0x9a8f7c,{flatShading:true}) };
+  // 头部：血盆大口（黑红口腔 + 上下交错獠牙）
+  const hd = g.userData.head;
+  if(hd){
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.26,12,8), M.flesh);
+    mouth.scale.set(1.25,0.55,0.35);
+    if(kind==='beast')      mouth.position.set(0,-0.3,0.82);
+    else if(kind==='insect') mouth.position.set(0,-0.3,0.5);
+    else                    mouth.position.set(0,-0.3,0.5);
+    hd.add(mouth);
+    for(let i=0;i<6;i++){
+      const t=(i/5-0.5);
+      const f=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.2,5), M.bone);
+      f.position.set(t*0.42, -0.24 + (i%2)*0.08, mouth.position.z+0.12);
+      f.rotation.x = i%2 ? Math.PI : 0;
+      hd.add(f);
+    }
+    // 眼窝：黑底衬托红瞳，更显凶狠
+    [-1,1].forEach(s=>{
+      const socket=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8), M.crack);
+      socket.scale.set(1.15,0.9,0.5);
+      const ez = kind==='beast'?0.4:kind==='insect'?0.24:0.46;
+      socket.position.set(s*(kind==='beast'?0.24:kind==='insect'?0.26:0.15), kind==='beast'?0.13:0.07, ez-0.04);
+      hd.add(socket);
+    });
+  }
+  // 躯干：狰狞血纹裂纹（斜向暗红条）
+  const body = g.userData.rig && g.userData.rig.body;
+  if(body){
+    for(let i=0;i<5;i++){
+      const cr=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5+Math.random()*0.35,0.06), i%2?M.flesh:M.crack);
+      const s=i%2?1:-1;
+      cr.position.set(s*(0.3+Math.random()*0.22), 1.2+Math.random()*0.9, 0.5);
+      cr.rotation.z=s*(0.4+Math.random()*0.4);
+      g.add(cr);
+    }
+  }
+}
 // 通用「妖祟威压」：煞气环 + 猩红妖火 + 暗雾，让妖魔逼近时压迫感十足
 function addMobAura(g){
   // 脚下暗红煞气环（向外扩散的怨气）
@@ -4016,6 +4073,7 @@ function addMobAura(g){
 function makeMobKind(kind, scale, color){
   const g = kind==='humanoid'?makeHumanoid(scale,color):kind==='beast'?makeBeast(scale,color):makeInsect(scale,color);
   g.userData.mobKind = kind;
+  addGrimDetail(g, kind);
   addMobAura(g);
   return g;
 }
@@ -4028,10 +4086,10 @@ function spawnDemon(){
   const _spc = resolveCollide(x, z, 1.4); x = _spc[0]; z = _spc[1];
   const elite = Math.random() < 0.10;
   const scale = (1.35+Math.random()*0.6) * (elite?1.9:1);
-  const colors = [0x6a120c, 0x440e0a, 0x381452, 0x124438, 0x2a2a2a];
+  const colors = [0x4a0a06, 0x2a0804, 0x28103a, 0x0c2c24, 0x181820];
   const kinds = ['humanoid','beast','insect'];
   const kind = kinds[Math.floor(Math.random()*kinds.length)];
-  const mobColor = [0x5a1410,0x1e3048,0x38204c,0x4a3a12,0x1c3a2c][Math.min(G.act,4)];
+  const mobColor = [0x3a0a08,0x101c2e,0x241032,0x2a1e08,0x101e16][Math.min(G.act,4)];
   const g = makeMobKind(kind, scale, mobColor);
   g.position.set(x,0,z);
   const hpMul = 1 + G.act*0.55;
@@ -4623,10 +4681,10 @@ function spawnDemonAt(x,z){
   x = Math.max(-WORLD+6, Math.min(WORLD-6, x));
   z = Math.max(-WORLD+6, Math.min(WORLD-6, z));
   const scale = 0.85+Math.random()*0.35;
-  const colors = [0x6a120c, 0x440e0a, 0x381452, 0x124438, 0x2a2a2a];
+  const colors = [0x4a0a06, 0x2a0804, 0x28103a, 0x0c2c24, 0x181820];
   const kinds = ['humanoid','beast','insect'];
   const kind = kinds[Math.floor(Math.random()*kinds.length)];
-  const mobColor = [0x5a1410,0x1e3048,0x38204c,0x4a3a12,0x1c3a2c][Math.min(G.act,4)];
+  const mobColor = [0x3a0a08,0x101c2e,0x241032,0x2a1e08,0x101e16][Math.min(G.act,4)];
   const g = makeMobKind(kind, scale, mobColor);
   g.position.set(x,0,z);
   const hpMul = 1 + G.act*0.55;
@@ -5370,8 +5428,8 @@ function animate(){
 
     // ---- 角色动画（缓动 + 预摆 + 惯性跟随）----
     const spdK = Math.min(1.7, spd/G.speed);   // 冲刺/疾走时步频随之加快
-    if(moving) G.walkT += dt*10.4*spdK;
-    const swing = moving? Math.sin(G.walkT)*(0.66+0.22*(spdK-1)) : 0;
+    if(moving) G.walkT += dt*12.6*spdK;
+    const swing = moving? Math.sin(G.walkT)*(0.82+0.26*(spdK-1)) : 0;
     const bob = moving? Math.abs(Math.sin(G.walkT)) : 0;
     const stepSide = moving? Math.sin(G.walkT) : 0;   // 胯部左右摇摆
     legL.rotation.x = swing; legR.rotation.x = -swing;
@@ -5380,12 +5438,12 @@ function animate(){
     footL.rotation.x = moving? (stepPh>0? -0.35*stepPh : 0.3*-stepPh*stepPh) : 0.02;
     footR.rotation.x = moving? (stepPh>0? 0.3*stepPh*stepPh : 0.35*stepPh) : 0.02;
     // 膝关节随步伐屈伸（落地腿弯、抬起腿伸）
-    kneeL.rotation.x = Math.max(0, Math.sin(G.walkT))*(0.66+0.2*(spdK-1)) + (moving?0.08:0.03);
-    kneeR.rotation.x = Math.max(0, -Math.sin(G.walkT))*(0.66+0.2*(spdK-1)) + (moving?0.08:0.03);
+    kneeL.rotation.x = Math.max(0, Math.sin(G.walkT))*(0.82+0.24*(spdK-1)) + (moving?0.1:0.03);
+    kneeR.rotation.x = Math.max(0, -Math.sin(G.walkT))*(0.82+0.24*(spdK-1)) + (moving?0.1:0.03);
     // 转身侧倾：身体朝转向内侧压肩，像人真的在转身
     G.lagTurn = (G.lagTurn||0) + (dr*Math.min(1, dt*12)/Math.max(dt,0.001) - (G.lagTurn||0))*Math.min(1, dt*8);
     const lean = G.attacking>0 ? 0 : Math.max(-0.24, Math.min(0.24, -G.lagTurn*0.045));
-    let armRot = -swing*0.85, armRotL = swing*0.78, torsoTwist = 0, armRoll = 0, torsoLean = 0;
+    let armRot = -swing*1.15, armRotL = swing*1.05, torsoTwist = 0, armRoll = 0, torsoLean = 0;
     if(G.attacking>0){
       // 三段连击：先蓄力预摆（eu）再爆发挥砍（ed），动作有起手式和跟随
       const p = 1 - G.attacking/0.18;
@@ -5419,7 +5477,8 @@ function animate(){
     } else {
       elbowJointR.rotation.x = -0.28;
     }
-    if(G.attacking<=0) elbowJointR.rotation.x = -0.34 - Math.abs(swing)*0.3;
+    if(G.attacking<=0) elbowJointR.rotation.x = -0.34 - Math.abs(swing)*0.45;
+
     // 惯性跟随：躯干 / 头 / 左臂延迟追随挥刀，产生"甩动感"
     G.lagTw += (torsoTwist - G.lagTw)*Math.min(1, dt*16);
     G.lagHd += (torsoTwist*0.35 - G.lagHd)*Math.min(1, dt*9);
@@ -5427,13 +5486,13 @@ function animate(){
     armRGroup.rotation.x = armRot;
     armRGroup.rotation.z = armRoll;
     armLGroup.rotation.x = G.lagAL;
-    torso.rotation.y = G.lagTw*0.55;
+    torso.rotation.y = G.lagTw*0.68 + (moving? Math.sin(G.walkT)*0.09 : 0);
     torso.rotation.x = torsoLean + (moving? Math.sin(G.walkT*2)*0.055 : Math.sin(t*1.3)*0.022);
-    torso.rotation.z = (moving? Math.sin(G.walkT)*0.1 : Math.sin(t*0.9)*0.028) + lean;
+    torso.rotation.z = (moving? Math.sin(G.walkT)*0.13 : Math.sin(t*0.9)*0.035) + lean;
     head.rotation.y = Math.sin(t*0.6)*0.07 + G.lagHd;
-    head.rotation.x = Math.sin(t*1.1)*0.03 + (moving? Math.sin(G.walkT*2)*0.035 : 0);
+    head.rotation.x = Math.sin(t*1.1)*0.045 + (moving? Math.sin(G.walkT*2)*0.07 : 0);
     // 待机呼吸 + 走路颠簸 + 回旋斩小跳
-    torso.position.y = 1.9 + Math.sin(t*1.7)*0.04 + bob*0.11
+    torso.position.y = 1.9 + Math.sin(t*1.7)*0.055 + bob*0.15
       + (G.attacking>0 && G.chain===2 ? Math.sin((1-G.attacking/0.18)*Math.PI)*0.13 : 0);
     torso.position.x = stepSide*0.07;   // 胯随步伐左右摆动
     head.position.y = 2.95 + Math.sin(t*1.7)*0.032;
