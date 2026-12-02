@@ -2142,8 +2142,8 @@ ALTARS.forEach((a,i)=>{ a.beam.visible = (i===0); });
 
 // ============ 玩家（圆润低多边形建模）============
 const player = new THREE.Group();
-const skinMissing = toonMat(0x463a34);
-const skinGot = toonMat(0xc08d67);
+const skinMissing = toonMat(0x8e8794);
+const skinGot = toonMat(0xdcae8c);
 const clothMat = toonMat(0x2a303c);
 const clothDark = toonMat(0x1b1f28);
 const leatherMat = toonMat(0x45301e);
@@ -2183,76 +2183,120 @@ const shoulderR = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10, 0, Math.P
 shoulderR.position.set(0.33, 0.32, 0); shoulderR.scale.set(1, 0.85, 1); shoulderR.castShadow = true; torso.add(shoulderR);
 const shoulderL = shoulderR.clone(); shoulderL.position.x = -0.33; torso.add(shoulderL);
 
-// —— 头部 ——
-const hairMat = toonMat(0x191312);
+// —— 头部（和服 × 动漫男主：精致五官 + 层次碎发 + 冷俊神态）——
+const hairMat = toonMat(0x14161d, {flatShading:false});       // 墨黑主发
+const hairShade = toonMat(0x252838);                          // 发丝暗部/层次
 const head = new THREE.Group(); head.position.y = 2.95; player.add(head);
-const skull = new THREE.Mesh(new THREE.SphereGeometry(0.315, 18, 16), skinMissing);
-skull.scale.set(1, 1.12, 0.96); skull.castShadow = true; head.add(skull); skinMeshes.push(skull);
-const hair = new THREE.Mesh(new THREE.SphereGeometry(0.338, 18, 14, 0, Math.PI*2, 0, Math.PI*0.43), hairMat);
-hair.position.y = 0.02; head.add(hair);
+// 脸型：上额稍宽、下颌收尖的动漫鹅蛋脸
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 22, 18), skinMissing);
+skull.scale.set(0.96, 1.06, 0.86); skull.castShadow = true; head.add(skull); skinMeshes.push(skull);
+// 脸颊（磨出柔和的颧骨线）
+[-1,1].forEach(s=>{
+  const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), skinMissing);
+  cheek.position.set(s*0.19, -0.09, 0.20); cheek.scale.set(1, 0.8, 0.5); head.add(cheek); skinMeshes.push(cheek);
+});
+// 尖下巴（动漫男主收窄的 V 形下颌）
+const jaw = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.34, 18), skinMissing);
+jaw.position.set(0, -0.22, 0.11); jaw.rotation.x = Math.PI; jaw.rotation.z = Math.PI; jaw.scale.set(1, 1, 0.72); head.add(jaw); skinMeshes.push(jaw);
+// 下颌两侧线条（削出清晰下颌角）
+[-1,1].forEach(s=>{
+  const jl = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.16, 3, 8), skinMissing);
+  jl.position.set(s*0.17, -0.16, 0.16); jl.rotation.z = s*0.32; head.add(jl); skinMeshes.push(jl);
+});
+
+// —— 发型：分层碎发（动漫男主的凌乱层次感）——
 // 后脑发量
-const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 12), hairMat);
-hairBack.position.set(0, -0.02, -0.11); hairBack.scale.set(0.96, 0.92, 0.72); head.add(hairBack);
-// 锯齿状动漫刘海（随机长短的尖发）
-for(let i=0;i<7;i++){
-  const a = -1.15 + i*0.383;
-  const sp = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.32+Math.random()*0.12, 5), hairMat);
-  sp.position.set(Math.sin(a)*0.23, 0.13, Math.cos(a)*0.23);
-  sp.rotation.x = Math.PI*0.87; sp.rotation.z = -a*0.38;
+const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.335, 18, 16), hairMat);
+hairBack.position.set(0, 0.0, -0.055); hairBack.scale.set(1.02, 1.0, 0.92); head.add(hairBack);
+// 头顶主发（半球，覆盖到额上）
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.345, 20, 16, 0, Math.PI*2, 0, Math.PI*0.55), hairMat);
+hair.position.y = 0.015; head.add(hair);
+// 鬓角（贴脸的两侧长发）
+[-1,1].forEach(s=>{
+  const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.26, 4, 10), hairMat);
+  side.position.set(s*0.30, -0.02, 0.06); side.rotation.z = s*0.13; side.scale.z = 0.62; head.add(side);
+  // 鬓脚尖
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), hairMat);
+  tip.position.set(s*0.31, -0.24, 0.08); tip.rotation.x = Math.PI; tip.rotation.z = s*0.16; head.add(tip);
+});
+// 额前碎刘海：多片斜向发束，中间分缝露出眉眼（动漫男主标志）
+const bangs = [
+  {x:-0.24, y:0.14, z:0.20, rz:0.5,  len:0.34},
+  {x:-0.15, y:0.20, z:0.245, rz:0.28, len:0.40},
+  {x:-0.05, y:0.235, z:0.265, rz:0.1, len:0.30},
+  {x:0.075, y:0.225, z:0.26, rz:-0.16, len:0.36},
+  {x:0.18, y:0.17, z:0.225, rz:-0.36, len:0.42},
+  {x:0.27, y:0.11, z:0.16, rz:-0.55, len:0.30},
+];
+bangs.forEach((b,i)=>{
+  const sp = new THREE.Mesh(new THREE.ConeGeometry(0.072, b.len, 6), i%3===0?hairShade:hairMat);
+  sp.position.set(b.x, b.y, b.z);
+  sp.rotation.x = Math.PI - 0.18; sp.rotation.z = b.rz;
   head.add(sp);
-}
-// 头顶乱发（几缕翘起的发尖）
+});
+// 中分长刘海（一缕垂到眉心的碎发，冷俊感）
+const fringe = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.46, 6), hairMat);
+fringe.position.set(0.02, 0.12, 0.275); fringe.rotation.x = Math.PI - 0.12; fringe.rotation.z = 0.1; head.add(fringe);
+// 头顶翘起的发尖（增加英气）
 for(let i=0;i<5;i++){
-  const a = Math.random()*Math.PI*2;
-  const sp = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.3+Math.random()*0.12, 5), hairMat);
-  sp.position.set(Math.cos(a)*0.1, 0.33, Math.sin(a)*0.1-0.04);
-  sp.rotation.set(Math.sin(a)*0.7, 0, -Math.cos(a)*0.7);
-  head.add(sp);
+  const a = Math.PI*0.15 + i*(Math.PI*0.7/4);
+  const sp = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.26+Math.random()*0.14, 5), i%2?hairMat:hairShade);
+  sp.position.set(Math.cos(a)*0.17, 0.33, Math.sin(a)*0.12-0.02);
+  sp.rotation.set(Math.sin(a)*0.5, 0, -Math.cos(a)*0.6); head.add(sp);
 }
-// 后颈垂发（动漫角色标志性的颈后发缕）
-const napeL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.55, 5), hairMat);
-napeL.position.set(-0.14, -0.18, -0.2); napeL.rotation.x = 0.35; napeL.rotation.z = 0.15; head.add(napeL);
-const napeR = napeL.clone(); napeR.position.x = 0.14; napeR.rotation.z = -0.15; head.add(napeR);
-// 尖下巴（动漫脸型收窄）
-const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), skinMissing);
-jaw.position.set(0, -0.16, 0.12); jaw.scale.set(0.72, 0.68, 0.8); head.add(jaw); skinMeshes.push(jaw);
-// 嘴部线条（抿嘴，冷面）
-const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.016, 0.02), new THREE.MeshBasicMaterial({color:0x2a1612}));
-mouth.position.set(0, -0.13, 0.278); head.add(mouth);
-// 眉线（英气的剑眉）
-const browMat = new THREE.MeshBasicMaterial({color:0x1a1210});
+// 后颈垂发
+const napeL = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.56, 6), hairMat);
+napeL.position.set(-0.15, -0.18, -0.18); napeL.rotation.x = Math.PI-0.35; napeL.rotation.z = 0.16; head.add(napeL);
+const napeR = napeL.clone(); napeR.position.x = 0.15; napeR.rotation.z = -0.16; head.add(napeR);
+// 和风发髻（丸子髻 + 发簪，配合和服）
+const topknot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), hairMat);
+topknot.position.set(0, 0.38, -0.12); topknot.scale.set(1, 0.9, 1); head.add(topknot);
+const kanzashi = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), toonMat(0xb8913c));
+kanzashi.position.set(0, 0.40, -0.12); kanzashi.rotation.z = Math.PI*0.42; head.add(kanzashi);
+// 发丝高光带（动漫头发的光泽）
+const sheen = new THREE.Mesh(new THREE.SphereGeometry(0.352, 20, 10, -0.6, 1.2, 0.18, 0.26), hairShade);
+sheen.position.y = 0.04; head.add(sheen);
+
+// —— 精致五官 ——
+// 眼白（动漫大眼的眼底，让眼神清亮）
+const scleraMat = new THREE.MeshBasicMaterial({color:0xf2ece2});
+const irisMat = new THREE.MeshBasicMaterial({color:0x3a6a86});
+const pupilMat = new THREE.MeshBasicMaterial({color:0x12161e});
+[-1,1].forEach(s=>{
+  const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), scleraMat);
+  eyeW.position.set(s*0.135, 0.035, 0.268); eyeW.scale.set(1, 0.56, 0.42); head.add(eyeW);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), irisMat);
+  iris.position.set(s*0.135, 0.032, 0.298); iris.scale.set(1, 1, 0.5); head.add(iris);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), pupilMat);
+  pupil.position.set(s*0.135, 0.032, 0.312); pupil.scale.z = 0.5; head.add(pupil);
+  // 上眼睑线（墨色眼线）
+  const lid = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.012, 6, 16, Math.PI), new THREE.MeshBasicMaterial({color:0x1a1418}));
+  lid.position.set(s*0.135, 0.035, 0.295); lid.rotation.z = Math.PI; head.add(lid);
+});
+// 剑眉（英气上挑）
+const browMat = new THREE.MeshBasicMaterial({color:0x1a1418});
 [-1, 1].forEach(sd=>{
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.02), browMat);
-  brow.position.set(sd*0.115, 0.085, 0.283); brow.rotation.z = sd*-0.14; head.add(brow);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.028, 0.02), browMat);
+  brow.position.set(sd*0.14, 0.125, 0.282); brow.rotation.z = sd*-0.20; head.add(brow);
 });
-// 鬓角两缕
-[-1, 1].forEach(s=>{
-  const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.2, 4, 8), hairMat);
-  side.position.set(s*0.29, 0.02, 0.05); side.rotation.z = s*0.12; side.scale.z = 0.6; head.add(side);
-});
-// 发髻
-const topknot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.26, 8), hairMat);
-topknot.position.set(0, 0.39, -0.08); topknot.rotation.x = -0.32; head.add(topknot);
-// 无眼的眼窝
-const socketMat = new THREE.MeshToonMaterial({color:0x0a0808, gradientMap:TOON_RAMP});
-[-1, 1].forEach(s=>{
-  const so = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), socketMat);
-  so.position.set(s*0.115, 0.015, 0.283); so.scale.z = 0.55; head.add(so);
-});
-// 破咒右眼后亮起的眼
-const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshBasicMaterial({color:0x9ae8ff}));
-eyeMesh.position.set(-0.113, 0.015, 0.3); eyeMesh.visible = false; head.add(eyeMesh);
-const eyeGlow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({color:0x5ad8ff, transparent:true, opacity:0.32}));
+// 挺鼻（利落的鼻梁 + 鼻尖阴影）
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 4), skinMissing);
+nose.position.set(0, -0.025, 0.31); nose.rotation.x = Math.PI*0.52; head.add(nose); skinMeshes.push(nose);
+const noseShade = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), new THREE.MeshBasicMaterial({color:0x7a5a4e}));
+noseShade.position.set(0.012, -0.055, 0.305); noseShade.scale.set(1, 0.5, 0.5); head.add(noseShade);
+// 薄唇（冷面抿嘴）
+const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.016, 0.02), new THREE.MeshBasicMaterial({color:0x8a4a42}));
+mouth.position.set(0, -0.145, 0.282); head.add(mouth);
+// 保留破咒机制：原本无神的双眼窝 → 破咒右眼「妖瞳」点亮
+const socketMat = new THREE.MeshToonMaterial({color:0x121018, gradientMap:TOON_RAMP});
+// 破咒右眼后亮起的妖瞳（覆盖左眼位，冷蓝发光）
+const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshBasicMaterial({color:0x8ad8ff}));
+eyeMesh.position.set(-0.135, 0.032, 0.315); eyeMesh.visible = false; head.add(eyeMesh);
+const eyeGlow = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), new THREE.MeshBasicMaterial({color:0x4ac8ff, transparent:true, opacity:0.36}));
 eyeGlow.position.copy(eyeMesh.position); eyeGlow.visible = false; head.add(eyeGlow);
-// 发丝高光（动漫头发必有的光泽带）
-const sheen = new THREE.Mesh(new THREE.SphereGeometry(0.352, 18, 8, -0.65, 1.3, 0.22, 0.3), toonMat(0x453428));
-sheen.position.y = 0.03; head.add(sheen);
-// 鼻线（极简一点鼻尖）
-const nose = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.055, 0.02), new THREE.MeshBasicMaterial({color:0x93684c}));
-nose.position.set(0, -0.05, 0.302); head.add(nose);
 // 眼神光（破咒右眼后眼底的高光点）
-const eyeSpark = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), new THREE.MeshBasicMaterial({color:0xffffff}));
-eyeSpark.position.set(0.028, 0.03, 0.045); eyeMesh.add(eyeSpark);
+const eyeSpark = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), new THREE.MeshBasicMaterial({color:0xffffff}));
+eyeSpark.position.set(0.018, 0.02, 0.045); eyeMesh.add(eyeSpark);
 
 // —— 右臂（上臂 + 肘关节 + 前臂，可弯曲）——
 const armRGroup = new THREE.Group(); armRGroup.position.set(0.44, 2.33, 0); player.add(armRGroup);
