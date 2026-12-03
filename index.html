@@ -6119,21 +6119,32 @@ resizePost();
   };
   setTimeout(step, 260);
 })();
-// ============ 首次交互自动全屏（浏览器要求用户手势，故监听首次点击/触摸/按键） ============
+// ============ 全屏：加载即尝试 + 首次任意交互强制全屏 ============
+// 浏览器要求用户手势才能全屏。触摸设备上按钮/屏幕用 touchstart+preventDefault，
+// 会吞掉后续的 pointerdown，所以这里在 capture 阶段同时监听 touchstart/pointerdown/
+// mousedown/keydown，保证第一次碰屏幕任意位置都能抢先触发全屏。
 (function(){
   let tried=false;
+  const el=document.documentElement;
+  const after=()=>{ setTimeout(applyFit,120); setTimeout(applyFit,480); };
   const goFull=()=>{
     if(tried) return; tried=true;
     if(document.fullscreenElement) return;
-    const el=document.documentElement;
     if(el && el.requestFullscreen){
-      Promise.resolve(el.requestFullscreen({navigationUI:'hide'})).then(()=>{
-        setTimeout(applyFit,120); setTimeout(applyFit,480);
-      }).catch(()=>{});
+      Promise.resolve(el.requestFullscreen({navigationUI:'hide'})).then(after).catch(()=>{});
     }
   };
-  addEventListener('pointerdown', goFull, {once:true, capture:true});
-  addEventListener('keydown', goFull, {once:true, capture:true});
+  // ① 有的内置浏览器/桌面允许加载即全屏（普通浏览器会因无手势静默失败）
+  try{
+    if(el.requestFullscreen){
+      Promise.resolve(el.requestFullscreen({navigationUI:'hide'}))
+        .then(()=>{ tried=true; after(); }).catch(()=>{});
+    }
+  }catch(_){}
+  // ② 首次交互兜底：capture 抢在按钮 preventDefault 之前
+  ['touchstart','pointerdown','mousedown','keydown'].forEach(t=>{
+    addEventListener(t, goFull, {once:true, capture:true, passive:true});
+  });
 })();
 animate();
 // 调试出口（不影响玩法）
