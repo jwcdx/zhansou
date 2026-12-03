@@ -8,7 +8,7 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; background:#0a0608; font-family:"PingFang SC","Microsoft YaHei",monospace; position:fixed; inset:0; overscroll-behavior:none; }
   #stage { position:absolute; top:0; left:0; overflow:hidden; transform-origin:0 0; background:#120a10; touch-action:none; }
-  #game { width:100%; height:100%; display:block; filter:saturate(0.72) contrast(1.06) brightness(0.98) sepia(0.04); }
+  #game { width:100%; height:100%; display:block; filter:saturate(0.82) contrast(1.04) brightness(1.0); }
   .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8dfcc; text-align:center; z-index:20;
     background:linear-gradient(180deg, rgba(28,30,32,.72) 0%, rgba(30,26,20,.80) 55%, rgba(16,12,10,.94) 100%); transition:opacity .5s; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   /* 弹性占位：内容不足时居中，超高时可滚动，保证按钮永远可达 */
@@ -441,11 +441,12 @@ const QMODE = Math.max(0, Math.min(2, parseInt((function(){ try{ return localSto
 // 渲染器：多级降级尝试，避免个别机型因参数过激而创建失败
 let renderer = null, _renderErr = null;
 const _RTRIES = LOW_POWER
-  ? [{antialias:false, powerPreference:'default'},
+  ? [{antialias:true, powerPreference:'high-performance'},
+     {antialias:true, powerPreference:'default'},
      {antialias:false, alpha:false, depth:true, stencil:false},
      {antialias:false, powerPreference:'low-power'}]
   : [{antialias:true, powerPreference:'high-performance'},
-     {antialias:false, powerPreference:'default'},
+     {antialias:true, powerPreference:'default'},
      {antialias:false, alpha:false, depth:true, stencil:false},
      {antialias:false, powerPreference:'low-power'}];
 for(let _ti=0; _ti<_RTRIES.length; _ti++){
@@ -475,7 +476,7 @@ renderer.domElement.addEventListener('webglcontextlost', function(ev){
 renderer.domElement.addEventListener('webglcontextrestored', function(){
   try{ location.reload(); }catch(_){}
 }, false);
-renderer.setPixelRatio(SAFE_MODE ? 1 : Math.min(devicePixelRatio, LOW_POWER?1.25:2));
+renderer.setPixelRatio(SAFE_MODE ? 1 : Math.min(devicePixelRatio, LOW_POWER?1.6:2));
 renderer.shadowMap.enabled = !LOW_POWER;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // 色彩与影调（浮世绘：低饱和、宣纸暖灰、平涂套色）
@@ -625,14 +626,15 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 900)
 
 // ============ 卡通着色（浮世绘：三段平涂，暖灰阶，不做高亮高饱和） ============
 const TOON_RAMP = (function(){
-  const steps = 4;
+  // 6 阶 + 线性采样：保留浮世绘平涂层次，但过渡细腻不生硬（无马赛克色块）
+  const steps = 6;
   const data = new Uint8Array(steps*4);
-  const vals = [104, 158, 205, 240];
+  const vals = [92, 132, 168, 198, 222, 244];
   for(let i=0;i<steps;i++){
     data[i*4]=vals[i]; data[i*4+1]=vals[i]; data[i*4+2]=vals[i]; data[i*4+3]=255;
   }
   const t = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   return t;
 })();
@@ -647,11 +649,11 @@ function animeTone(color){
 }
 // 岩石专用暗色阶：水墨浓淡，暗部压深，亮部不刺眼
 const ROCK_RAMP = (function(){
-  const data = new Uint8Array(4*4);
-  const vals = [30, 82, 132, 178];
-  for(let i=0;i<4;i++){ data[i*4]=vals[i]; data[i*4+1]=vals[i]; data[i*4+2]=vals[i]; data[i*4+3]=255; }
-  const t = new THREE.DataTexture(data,4,1,THREE.RGBAFormat);
-  t.magFilter=THREE.NearestFilter; t.minFilter=THREE.NearestFilter; t.needsUpdate=true; return t;
+  const data = new Uint8Array(6*4);
+  const vals = [28, 60, 92, 124, 154, 184];
+  for(let i=0;i<6;i++){ data[i*4]=vals[i]; data[i*4+1]=vals[i]; data[i*4+2]=vals[i]; data[i*4+3]=255; }
+  const t = new THREE.DataTexture(data,6,1,THREE.RGBAFormat);
+  t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearFilter; t.needsUpdate=true; return t;
 })();
 function toonMat(color, opts){
   const key = color + '|' + (opts ? JSON.stringify(opts) : '');
@@ -717,14 +719,36 @@ const compMat = new THREE.ShaderMaterial({
     'varying vec2 vUv;',
     'float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
     'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }',
+    // 轻量 FXAA：后处理 RT 让画布 MSAA 失效，必须在这里做边缘抗锯齿
+    'vec3 fxaa(vec2 uv, vec2 tx){',
+    '  vec3 nw=texture2D(tDiffuse,uv+vec2(-1.0,-1.0)*tx).rgb;',
+    '  vec3 ne=texture2D(tDiffuse,uv+vec2( 1.0,-1.0)*tx).rgb;',
+    '  vec3 sw=texture2D(tDiffuse,uv+vec2(-1.0, 1.0)*tx).rgb;',
+    '  vec3 se=texture2D(tDiffuse,uv+vec2( 1.0, 1.0)*tx).rgb;',
+    '  vec3 m =texture2D(tDiffuse,uv).rgb;',
+    '  float lnw=luma(nw),lne=luma(ne),lsw=luma(sw),lse=luma(se),lm=luma(m);',
+    '  float lo=min(lm,min(min(lnw,lne),min(lsw,lse)));',
+    '  float hi=max(lm,max(max(lnw,lne),max(lsw,lse)));',
+    '  if(hi-lo < 0.05) return m;',
+    '  vec2 dir=vec2(-((lnw+lne)-(lsw+lse)), ((lnw+lsw)-(lne+lse)));',
+    '  float red=max((lnw+lne+lsw+lse)*0.03125, 0.0078);',
+    '  float rcp=1.0/(abs(dir.x)+abs(dir.y)+red);',
+    '  dir=clamp(dir*rcp,-8.0,8.0)*tx;',
+    '  vec3 a=0.5*(texture2D(tDiffuse,uv+dir*(1.0/3.0-0.5)).rgb+texture2D(tDiffuse,uv+dir*(2.0/3.0-0.5)).rgb);',
+    '  vec3 b=a*0.5+0.25*(texture2D(tDiffuse,uv-dir*0.5).rgb+texture2D(tDiffuse,uv+dir*0.5).rgb);',
+    '  float lb=luma(b);',
+    '  return (lb<lo||lb>hi)?a:b;',
+    '}',
     'void main(){',
     '  vec2 uv = vUv;',
     '  vec2 d = uv - 0.5;',
-    '  float ca = 0.0007 + uImpact * 0.0035;',
-    '  vec3 col;',
-    '  col.r = texture2D(tDiffuse, uv + d*ca).r;',
-    '  col.g = texture2D(tDiffuse, uv).g;',
-    '  col.b = texture2D(tDiffuse, uv - d*ca).b;',
+    // 低强度色差（保留电影感，但不再让边缘发散）
+    '  float ca = uImpact * 0.0030;',
+    '  vec3 col = fxaa(uv, uTexel);',
+    '  if(ca > 0.0002){',
+    '    col.r = mix(col.r, texture2D(tDiffuse, uv + d*ca).r, 0.6);',
+    '    col.b = mix(col.b, texture2D(tDiffuse, uv - d*ca).b, 0.6);',
+    '  }',
     '  float dc = texture2D(tDepth, uv).x;',
     '  float dl = texture2D(tDepth, uv - vec2(uTexel.x,0.0)).x;',
     '  float dr = texture2D(tDepth, uv + vec2(uTexel.x,0.0)).x;',
@@ -732,20 +756,20 @@ const compMat = new THREE.ShaderMaterial({
     '  float dd = texture2D(tDepth, uv + vec2(0.0,uTexel.y)).x;',
     '  float edge = max(max(abs(dc-dl), abs(dc-dr)), max(abs(dc-du), abs(dc-dd)));',
     '  float nearMask = 1.0 - smoothstep(0.9990, 0.99996, dc);',
-    '  float brush = 0.86 + 0.26*h21(floor(uv*vec2(210.0,130.0)));',
-    '  float ink = smoothstep(0.0007, 0.0032, edge) * nearMask * uInk * brush;',
-    '  col = mix(col, vec3(0.07,0.055,0.045), ink * 0.97);',
+    // 连续噪声的笔触变化，不再 floor 切块
+    '  float brush = 0.94 + 0.08*h21(uv*vec2(41.0,27.0));',
+    '  float ink = smoothstep(0.0005, 0.0040, edge) * nearMask * uInk * brush;',
+    '  col = mix(col, vec3(0.07,0.055,0.045), ink * 0.92);',
     '  vec3 bl = texture2D(tBloom, uv).rgb;',
     '  col += bl * uBloom * 0.7;',
-    '  float l = luma(col);',
-    '  col = mix(vec3(l), col, 0.92);',
-    '  col = pow(max(col,0.0), vec3(1.06));',
-    '  vec3 pq = floor(col * 5.0 + 0.5) / 5.0;',
-    '  col = mix(col, pq, 0.55);',
-    '  col = mix(col, vec3(luma(col)) * vec3(1.05,1.0,0.90), 0.16);',
+    // 浮世绘套色：细阶轻微平涂，保留版画感但不出现马赛克色块
+    '  vec3 pq = floor(col * 14.0 + 0.5) / 14.0;',
+    '  col = mix(col, pq, 0.20);',
+    '  col = mix(col, vec3(luma(col)) * vec3(1.05,1.0,0.90), 0.13);',
     '  col *= uTint;',
-    '  float fib = h21(floor(uv*vec2(1500.0,940.0))) * h21(floor(uv*vec2(940.0,1500.0)));',
-    '  col *= 0.965 + 0.035*fib;',
+    // 宣纸纤维：连续噪声，细腻纸纹（非方块）
+    '  float fib = h21(uv*vec2(760.0,470.0)) * h21(uv.yx*vec2(470.0,760.0));',
+    '  col *= 0.984 + 0.016*fib;',
     '  float v = smoothstep(0.98, 0.42, length(d));',
     '  col *= mix(1.0, v, uVignette);',
     '  if(uImpact > 0.002){',
@@ -756,7 +780,7 @@ const compMat = new THREE.ShaderMaterial({
     '    col += vec3(0.86,0.26,0.18) * sp * rad * uImpact * 0.45;',
     '  }',
     '  float g = h21(uv*vec2(1234.0,5678.0) + uTime*0.7);',
-    '  col += (g - 0.5) * 0.018;',
+    '  col += (g - 0.5) * 0.010;',
     '  gl_FragColor = vec4(pow(max(col, 0.0), vec3(0.4545)), 1.0);',
     '}'
   ].join('\n'),
@@ -1858,28 +1882,31 @@ function bloodPool(x,z,r){
 // 用 Catmull-Rom 样条把控制点重采样成连续三角带（ribbon），边缘是一条顺滑曲线，
 // 不再用一段段盒子拼接（那样拐角会有硬折角和接缝）。路在祭坛/湖面/水潭前截断。
 (function buildRoads(){
-  // 路面纹理：宣纸底 + 淡墨斑驳 + 横向石板缝，沿路长重复（配合 ribbon 的 UV）
-  const rc = document.createElement('canvas'); rc.width = 128; rc.height = 128;
+  // 路面纹理：512² 高精度宣纸底 + 淡墨斑驳 + 横向石板缝（不再低分辨率发糊）
+  const rc = document.createElement('canvas'); rc.width = 512; rc.height = 512;
   const rg = rc.getContext('2d');
-  rg.fillStyle = '#3a3028'; rg.fillRect(0,0,128,128);
-  for(let i=0;i<220;i++){
-    rg.globalAlpha = 0.05+Math.random()*0.12;
+  rg.fillStyle = '#3a3028'; rg.fillRect(0,0,512,512);
+  for(let i=0;i<900;i++){
+    rg.globalAlpha = 0.04+Math.random()*0.10;
     rg.fillStyle = Math.random()<0.5 ? '#241c16' : '#514438';
-    const r = 2+Math.random()*16;
-    rg.beginPath(); rg.arc(Math.random()*128, Math.random()*128, r, 0, Math.PI*2); rg.fill();
+    const r = 8+Math.random()*64;
+    rg.beginPath(); rg.arc(Math.random()*512, Math.random()*512, r, 0, Math.PI*2); rg.fill();
   }
   rg.globalAlpha = 1;
   // 横向石板缝（沿路每隔一段一条，暗示石板路）
-  rg.strokeStyle = 'rgba(16,12,9,0.35)'; rg.lineWidth = 2;
-  for(const y of [18, 62, 106]){ rg.beginPath(); rg.moveTo(0,y); rg.lineTo(128,y); rg.stroke(); }
-  for(let i=0;i<200;i++){
-    rg.fillStyle='rgba(210,196,168,0.10)';
-    rg.fillRect(Math.random()*128|0, Math.random()*128|0, 2, 1);
+  rg.strokeStyle = 'rgba(16,12,9,0.28)'; rg.lineWidth = 4;
+  for(const y of [72, 248, 424]){ rg.beginPath(); rg.moveTo(0,y); rg.lineTo(512,y); rg.stroke(); }
+  // 细腻宣纸纤维
+  for(let i=0;i<3200;i++){
+    rg.fillStyle='rgba(210,196,168,0.08)';
+    rg.fillRect(Math.random()*512|0, Math.random()*512|0, 2+Math.random()*3, 1);
   }
   const roadTex = new THREE.CanvasTexture(rc);
   roadTex.encoding = THREE.sRGBEncoding;
   roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
   roadTex.anisotropy = 8;
+  roadTex.minFilter = THREE.LinearMipmapLinearFilter;
+  roadTex.magFilter = THREE.LinearFilter;
   const mat = new THREE.MeshStandardMaterial({color:0xa89880, map:roadTex, roughness:1, side:THREE.DoubleSide});
   const stopOf = ([tx,tz]) => (tx===-30&&tz===-240) ? 122   // 鲛人之湖：湖面 r=112，路止于岸边
                             : (tx===85&&tz===245)  ? 34    // 常暗瀑布：水潭 r=28
@@ -5358,8 +5385,9 @@ addEventListener('wheel', e=>{
 }, {passive:true});
 
 // ---- 自适应分辨率：卡顿自动降采样，流畅自动恢复 ----
-const PR_MAX = Math.min(devicePixelRatio, LOW_POWER?1.3:2);
-const PR_LEVELS = [PR_MAX, Math.min(1.1, PR_MAX), 0.9, 0.78, 0.66, 0.55];
+const PR_MAX = Math.min(devicePixelRatio, LOW_POWER?1.6:2);
+// 最低不低于 0.85：再低就会出现明显马赛克/像素感，宁可掉帧也不牺牲清晰度
+const PR_LEVELS = [PR_MAX, Math.max(0.95, PR_MAX*0.9), 0.9, 0.85];
 let prLevel = 0, fpsAcc = 0, fpsN = 0, fpsNeg = 0, fpsGood = 0;
 function applyPR(){
   renderer.setPixelRatio(PR_LEVELS[prLevel]);
