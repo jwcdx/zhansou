@@ -1382,19 +1382,32 @@ function resolveCollide(px,pz,rad){
   return [px,pz];
 }
 
-// ============ 道路折线（提前算好：铺路 & 摆位避让共用）============
+// ============ 递进主链（提前算好：铺路 & 摆位避让共用）============
+// 祭坛坐标不变（区域避让沿用），但道路改为一条逆时针蜿蜒主链，
+// 从出生点依次串联七处禁地，层层深入，不再是从中心向四周放射的车轮辐条。
 const ROAD_TARGETS = [[-215,70],[-30,-240],[200,95],[255,-205],[-250,-160],[85,245],[0,150]];
 const ROAD_SEGS = 16;
-const ROADS = ROAD_TARGETS.map(([tx,tz])=>{
-  const nx=-tz, nz=tx, nl=Math.hypot(nx,nz)||1;
+// 主链节点：出生 → 荒废村 → 幽玄竹林 → 鲛人湖畔 → 饿鬼塔 → 战场原 → 瀑布潭边 → 黑曜城
+// 水中祭坛（湖心/潭心）由主链绕到岸边经过，路不进水，保持递进动线连续
+const MAIN_NODES = [
+  [0,0], [-215,70], [-250,-160], [-30,-112],
+  [255,-205], [200,95], [85,212], [0,150]
+];
+// ROADS：主链相邻节点间一段带蜿蜒扰动的折线，供 roadNearest 避让 & 石灯引路
+const ROADS = [];
+for(let ti=0; ti<MAIN_NODES.length-1; ti++){
+  const [sx,sz]=MAIN_NODES[ti], [ex,ez]=MAIN_NODES[ti+1];
+  const dx=ex-sx, dz=ez-sz, dl=Math.hypot(dx,dz)||1;
+  const px=-dz/dl, pz=dx/dl;              // 垂线方向
   const pts=[];
   for(let i=0;i<=ROAD_SEGS;i++){
     const k=i/ROAD_SEGS;
-    const w=Math.sin(k*Math.PI*2.0)*10*Math.sin(k*Math.PI);
-    pts.push([tx*k+nx/nl*w, tz*k+nz/nl*w]);
+    const env=Math.sin(k*Math.PI);          // 两端归零，保证节点严密衔接
+    const w=(Math.sin(k*Math.PI*2.2 + ti*1.3)*15 + Math.sin(k*Math.PI*4.6)*5)*env;
+    pts.push([sx+dx*k+px*w, sz+dz*k+pz*w]);
   }
-  return pts;
-});
+  ROADS.push(pts);
+}
 function roadNearest(x,z){
   let bd=1e9, bx=x, bz=z;
   for(const pts of ROADS){
@@ -1788,7 +1801,17 @@ function groundHeightAt(x,z,footY){
 }
 
 // ============ 地形塑形：按地域之名重塑地貌 ============
-const _hillGeo = new THREE.SphereGeometry(1, 9, 7);
+// 棱角层叠岩：顶点扰动的多面体（非光滑半圆球），带出峭壁棱面与破碎岩层
+const _hillGeo = (function(){
+  const g = new THREE.IcosahedronGeometry(1, 0);   // 20 面棱角基型
+  const p = g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const n = 0.76 + Math.random()*0.46;           // 逐顶点扰动 → 嶙峋不圆滑
+    p.setXYZ(i, p.getX(i)*n, p.getY(i)*n, p.getZ(i)*n);
+  }
+  g.computeVertexNormals();
+  return g;
+})();
 const _hillMats = {};
 function hillMatOf(c){ return _hillMats[c] || (_hillMats[c] = new THREE.MeshStandardMaterial({color:c, roughness:1, flatShading:true})); }
 function hill(x,z,r,h,c){
@@ -1799,12 +1822,28 @@ function hill(x,z,r,h,c){
     const dx=x-rn[0], dz=z-rn[1], dd=Math.hypot(dx,dz)||1;
     x = rn[0] + dx/dd*padH; z = rn[1] + dz/dd*padH;
   }
-  const m = new THREE.Mesh(_hillGeo, hillMatOf(c||0x211519));
-  m.position.set(x, -h*0.46, z);
-  m.scale.set(r, h, r*(0.78+Math.random()*0.42));
-  m.rotation.y = Math.random()*3;
-  m.receiveShadow = true;
+  const mat = hillMatOf(c||0x211519);
+  // 主岩峰：棱角多面体，顶部抬起而非半圆球
+  const m = new THREE.Mesh(_hillGeo, mat);
+  m.position.set(x, -h*0.30, z);
+  m.scale.set(r, h*1.15, r*(0.78+Math.random()*0.42));
+  m.rotation.set((Math.random()-0.5)*0.16, Math.random()*3, (Math.random()-0.5)*0.16);
+  m.castShadow = true; m.receiveShadow = true;
   scene.add(m);
+  // 层叠岩盘：主峰脚下的错落岩层，形成层层叠叠的沉积岩理
+  const tiers = 2 + Math.floor(Math.random()*2);
+  for(let i=0;i<tiers;i++){
+    const t = i/tiers;
+    const w = r*(1.02 - t*0.28) * (0.86+Math.random()*0.28);
+    const hh = h*(0.30+Math.random()*0.16);
+    const slab = new THREE.Mesh(_hillGeo, mat);
+    const a = Math.random()*Math.PI*2, off = r*(0.10+Math.random()*0.22);
+    slab.position.set(x+Math.cos(a)*off, hh*0.42 + i*h*0.14, z+Math.sin(a)*off);
+    slab.rotation.y = Math.random()*3;
+    slab.scale.set(w, hh, w*0.8);
+    slab.castShadow = true; slab.receiveShadow = true;
+    scene.add(slab);
+  }
   addColC(x, z, r*0.82);          // 山体也是实心的，不再走进山里
   HILLS.push({x, z, r: r*0.82});  // 登记实际占地，供建筑摆位避让
 }
@@ -1996,16 +2035,15 @@ function bloodPool(x,z,r){
   roadTex.minFilter = THREE.LinearMipmapLinearFilter;
   roadTex.magFilter = THREE.LinearFilter;
   const mat = new THREE.MeshStandardMaterial({color:0xa89880, map:roadTex, roughness:1, side:THREE.DoubleSide});
-  const stopOf = ([tx,tz]) => (tx===-30&&tz===-240) ? 122   // 鲛人之湖：湖面 r=112，路止于岸边
-                            : (tx===85&&tz===245)  ? 34    // 常暗瀑布：水潭 r=28
-                            : 15;                          // 其余：祭坛底座 r=10 前收脚
+  // 递进主链：仅在最后一段（黑曜城）终点收脚；中间节点让路继续贯通，不再逐段截断
+  const stopOf = (ti) => (ti===ROADS.length-1) ? 15 : 0.5;
   const SUB = 12;                       // 每两个控制点间再细分的段数（16 控制点 → ~180 采样）
   const halfW = 4.55;                   // 路面半宽（原盒子宽 8.5~9.8，取中间）
   const positions = [], uvs = [], indices = [];
   let distAcc = 0;
-  for(let ti=0; ti<ROAD_TARGETS.length; ti++){
-    const [tx,tz] = ROAD_TARGETS[ti];
-    const pts = ROADS[ti], st = stopOf([tx,tz]);
+  for(let ti=0; ti<ROADS.length; ti++){
+    const pts = ROADS[ti];
+    const ex = MAIN_NODES[ti+1][0], ez = MAIN_NODES[ti+1][1], st = stopOf(ti);
     const curve = new THREE.CatmullRomCurve3(
       pts.map(p=>new THREE.Vector3(p[0], 0, p[1])), false, 'catmullrom', 0.5);
     const n = (pts.length-1)*SUB;
@@ -2014,8 +2052,8 @@ function bloodPool(x,z,r){
       const t = i/n;
       const p = curve.getPoint(t);
       const tan = curve.getTangent(t);
-      // 截断：靠近终点的采样点不再生成（保持与旧逻辑一致的「前收脚」）
-      if(Math.hypot(p.x-tx, p.z-tz) < st){ prev = null; continue; }
+      // 仅最后一段靠近黑曜城时收脚；中间节点路继续贯通
+      if(st > 1 && Math.hypot(p.x-ex, p.z-ez) < st){ prev = null; continue; }
       const dx = tan.x, dz = tan.z, dl = Math.hypot(dx,dz)||1;
       const nx = -dz/dl, nz = dx/dl;         // 路面横向（左→右）
       const w = halfW + Math.sin(t*9)*0.55;  // 轻微宽窄起伏，像天然土路
@@ -2049,12 +2087,12 @@ function bloodPool(x,z,r){
   (function roadLanterns(){
     for(let ti=0; ti<ROADS.length; ti++){
       const pts = ROADS[ti];
+      const ex = MAIN_NODES[ti+1][0], ez = MAIN_NODES[ti+1][1];
       for(let i=0; i<ROAD_SEGS-2; i+=3){
         const ax=pts[i][0], az=pts[i][1], bx=pts[i+1][0], bz=pts[i+1][1];
         const mx=(ax+bx)/2, mz=(az+bz)/2;
-        // 路中段已靠近目的地祭坛，不再摆放
-        const [tx,tz]=ROAD_TARGETS[ti];
-        if(Math.hypot(mx-tx, mz-tz) < 46) continue;
+        // 靠近节点祭坛就不再立灯，避免挡住据点
+        if(Math.hypot(mx-ex, mz-ez) < 34) continue;
         const dx=bx-ax, dz=bz-az, dl=Math.hypot(dx,dz)||1;
         const px=-dz/dl, pz=dx/dl;   // 垂线方向
         stoneLantern(mx+px*7.6, mz+pz*7.6, 0.72);
@@ -2272,6 +2310,42 @@ scatterBits(0,190,80,110,0x2c2022,0.24,0.7);
   rockRidge([[-300,-60],[-260,-120],[-215,-180]], 2.2, 4.8);                 // 西侧支脉
   rockRidge([[300,20],[330,-60],[345,-140]], 2.2, 4.8);                      // 东侧支脉
   rockRidge([[-60,300],[10,330],[70,325]], 2.0, 4.6);                        // 北侧支脉
+
+// ============ 据点聚落：沿递进主链逐站加密建筑群，越深入越密集 ============
+// 每处禁地围绕祭坛形成一圈房屋/院墙/幡旗，视觉上层层递进、不再稀疏零散。
+// 房屋均经 regPlace 统一解算，自动避让主路、山体与彼此，不压路不穿模。
+(function outposts(){
+  // [中心x, 中心z, 半径, 房屋数, 是否立幡旗]
+  const camps = [
+    [-215, 70, 40, 11, true],   // 第一夜 荒废之村：密集村舍
+    [-250,-160, 34, 8,  true],  // 幽玄竹林：竹舍聚落
+    [ -30,-240, 42, 9,  false], // 鲛人之湖：环湖棚屋（湖岸一圈）
+    [ 255,-205, 38, 7,  true],  // 饿鬼之塔：塔下废屋
+    [ 200, 95, 44, 12, true],   // 战场之原：兵营聚落
+    [  85,245, 36, 8,  true],   // 常暗瀑布：山居
+    [   0,150, 34, 6,  true]    // 黑曜城：城下町
+  ];
+  let seed = 7;
+  const rnd = ()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };  // 固定种子，布局稳定
+  for(const [cx,cz,rad,n,flags] of camps){
+    for(let i=0;i<n;i++){
+      const a = i/n*Math.PI*2 + rnd()*0.5;
+      const rr = rad*(0.62+rnd()*0.5);
+      const x = cx + Math.cos(a)*rr, z = cz + Math.sin(a)*rr;
+      // 跳过湖心/水潭/太靠近中心出生地
+      if(Math.hypot(x,z) < 60) continue;
+      if(cz===-240 && Math.hypot(x+30,z+240) < 118) continue; // 湖区不建房
+      if(cz===245  && Math.hypot(x-85,z-245) < 32) continue;  // 水潭不建房
+      house(x, z, rnd()*Math.PI*2);
+      if(flags && i%3===0) banner(x+4, z-3);
+    }
+    // 据点外圈石灯，强化"层层递进"的仪式动线
+    for(let k=0;k<6;k++){
+      const a=k/6*Math.PI*2 + 0.3;
+      stoneLantern(cx+Math.cos(a)*(rad+10), cz+Math.sin(a)*(rad+10), 0.8);
+    }
+  }
+})();
 
 // ============ 地图加密：草丛/碎石/灌木覆盖 + 高台错落，填充空地增加层次 ============
 // 全部用实例化网格一次绘制，不注册碰撞（可穿过），避开路面与已有山体。
