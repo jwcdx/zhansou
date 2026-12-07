@@ -544,37 +544,34 @@ function texSky(){
   grd.addColorStop(0.78,'#bb9f79');
   grd.addColorStop(1.00,'#8f7558');
   g.fillStyle=grd; g.fillRect(0,0,512,512);
-  // 段霞：浮世绘标志性的横向层叠云带（平直色块 + 阶梯状边缘 + 墨线）
-  function kasumi(y, h, col, ink){
-    // 用若干错位的矩形拼出段霞轮廓
-    let x = -20;
-    g.fillStyle = col;
-    g.beginPath();
-    g.moveTo(x, y+h);
-    while(x < 532){
-      const seg = 26+Math.random()*70;
-      const up = Math.random()<0.5;
-      g.lineTo(x+seg, y + (up? -h*0.55 : h*0.15));
-      g.lineTo(x+seg+8, y + (up? -h*0.55 : h*0.15));
-      x += seg+8;
-    }
-    g.lineTo(532, y+h); g.closePath(); g.fill();
-    if(ink>0){
-      g.strokeStyle='rgba(30,40,58,'+ink+')'; g.lineWidth=2.2; g.stroke();
+  // 云带：柔和渐变的积云层（径向渐变椭圆叠加，边缘虚化，无阶梯色块）
+  function cloudBand(y, h, rgb, alpha){
+    for(let c=0;c<22;c++){
+      const cx = Math.random()*512;
+      const cw = 45+Math.random()*90;
+      const ch = cw*(0.28+Math.random()*0.22);
+      const cy = y + (Math.random()-0.5)*h;
+      const rg=g.createRadialGradient(cx, cy-ch*0.3, 0, cx, cy, cw);
+      rg.addColorStop(0,   'rgba('+rgb+','+(alpha).toFixed(2)+')');
+      rg.addColorStop(0.5, 'rgba('+rgb+','+(alpha*0.55).toFixed(2)+')');
+      rg.addColorStop(1,   'rgba('+rgb+',0)');
+      g.save();
+      g.translate(cx,cy); g.scale(1, ch/cw); g.translate(-cx,-cy);
+      g.fillStyle=rg;
+      g.beginPath(); g.arc(cx,cy,cw,0,Math.PI*2); g.fill();
+      g.restore();
     }
   }
-  g.globalAlpha = 0.55;
-  kasumi(214, 12, '#efe6cd', 0.28);
-  g.globalAlpha = 0.42;
-  kasumi(268, 15, '#f0dcbb', 0.24);
-  g.globalAlpha = 0.32;
-  kasumi(318, 10, '#f4e2c6', 0.18);
-  g.globalAlpha = 1;
+  cloudBand(212, 30, '247,240,222', 0.40);
+  cloudBand(266, 34, '246,228,198', 0.32);
+  cloudBand(320, 22, '244,226,198', 0.24);
   // 朱红日轮（浮世绘「日之丸」）：实心朱红圆盘 + 淡墨晕边
-  const sx=372, sy=168, sr=48;
-  g.fillStyle='rgba(150,52,38,0.18)'; g.beginPath(); g.arc(sx,sy,sr+7,0,Math.PI*2); g.fill();
-  g.fillStyle='#c8402c'; g.beginPath(); g.arc(sx,sy,sr,0,Math.PI*2); g.fill();
-  g.strokeStyle='rgba(90,28,22,0.5)'; g.lineWidth=2; g.beginPath(); g.arc(sx,sy,sr,0,Math.PI*2); g.stroke();
+  // 日轮由独立的 3D 球体(moon)绘制；贴图里只留极淡的暖霞晕，避免球体极点 UV 拉伸成大红块
+  const sx=372, sy=210;
+  const halo=g.createRadialGradient(sx,sy,0,sx,sy,120);
+  halo.addColorStop(0,'rgba(200,110,72,0.16)');
+  halo.addColorStop(1,'rgba(200,110,72,0)');
+  g.fillStyle=halo; g.fillRect(0,0,512,512);
   // 纸纹颗粒
   for(let i=0;i<2600;i++){
     g.fillStyle = Math.random()<0.5?'rgba(255,250,235,0.05)':'rgba(40,30,20,0.035)';
@@ -595,19 +592,26 @@ function texSkyNight(){
   grd.addColorStop(0.86,'#3a4054');
   grd.addColorStop(1.00,'#20283a');
   g.fillStyle=grd; g.fillRect(0,0,512,512);
-  // 淡墨段霞
-  function kasumi(y,h,col){
-    let x=-20; g.fillStyle=col; g.beginPath(); g.moveTo(x,y+h);
-    while(x<532){ const seg=30+Math.random()*66; const up=Math.random()<0.5;
-      g.lineTo(x+seg,y+(up?-h*0.5:h*0.15)); g.lineTo(x+seg+8,y+(up?-h*0.5:h*0.15)); x+=seg+8; }
-    g.lineTo(532,y+h); g.closePath(); g.fill();
+  // 夜空薄云：柔和渐变云带
+  function cloudBandN(y, h, rgb, alpha){
+    for(let c=0;c<18;c++){
+      const cx=Math.random()*512, cw=45+Math.random()*80, ch=cw*(0.25+Math.random()*0.18);
+      const cy=y+(Math.random()-0.5)*h;
+      const rg=g.createRadialGradient(cx,cy-ch*0.3,0,cx,cy,cw);
+      rg.addColorStop(0,'rgba('+rgb+','+alpha.toFixed(2)+')');
+      rg.addColorStop(0.5,'rgba('+rgb+','+(alpha*0.5).toFixed(2)+')');
+      rg.addColorStop(1,'rgba('+rgb+',0)');
+      g.save(); g.translate(cx,cy); g.scale(1,ch/cw); g.translate(-cx,-cy);
+      g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,cw,0,Math.PI*2); g.fill(); g.restore();
+    }
   }
-  g.globalAlpha=0.20; kasumi(230,14,'#8fa8c4'); kasumi(290,10,'#7a92b0'); g.globalAlpha=1;
-  // 淡墨月轮
-  const sx=150,sy=140,sr=42;
-  g.fillStyle='rgba(226,232,222,0.14)'; g.beginPath(); g.arc(sx,sy,sr+8,0,Math.PI*2); g.fill();
-  g.fillStyle='#e2ded0'; g.beginPath(); g.arc(sx,sy,sr,0,Math.PI*2); g.fill();
-  g.fillStyle='rgba(120,128,140,0.22)'; g.beginPath(); g.arc(sx+10,sy-6,sr*0.72,0,Math.PI*2); g.fill();
+  cloudBandN(230,30,'143,168,196',0.18); cloudBandN(292,24,'122,146,176',0.14);
+  // 月轮由 3D moon 球体绘制；贴图只留极淡月晕，避免极点 UV 拉伸
+  const sx=150,sy=180;
+  const halo=g.createRadialGradient(sx,sy,0,sx,sy,90);
+  halo.addColorStop(0,'rgba(226,232,222,0.12)');
+  halo.addColorStop(1,'rgba(226,232,222,0)');
+  g.fillStyle=halo; g.fillRect(0,0,512,512);
   // 星点（浮世绘留白点）
   for(let i=0;i<70;i++){
     const y=Math.random()*230;
@@ -1154,26 +1158,91 @@ function updatePetals(dt, t){
   _ptGeo.attributes.position.needsUpdate = true;
 }
 
-// 远景山脉剪影（纯色不受雾影响，撑出地平线的尺度）
-// 两层远景山脊：外层雾蓝衬地平线，内层深色压住层次（不再是孤立尖三角）
-const _MT_FAR = new THREE.MeshBasicMaterial({color:0x6c7c90, fog:false});
-const _MT_NEAR = new THREE.MeshBasicMaterial({color:0x141a24, fog:false});
-for(let i=0;i<16;i++){
-  const a = i/16*Math.PI*2 + Math.random()*0.1;
-  const h = 60 + Math.random()*70;
-  const mt = new THREE.Mesh(new THREE.ConeGeometry(120+Math.random()*90, h, 7), _MT_FAR);
-  mt.position.set(Math.cos(a)*760, h*0.36, Math.sin(a)*760);
-  mt.rotation.y = Math.random()*3;
-  scene.add(mt);
-}
-for(let i=0;i<20;i++){
-  const a = i/20*Math.PI*2 + Math.random()*0.14;
-  const h = 55 + Math.random()*95;
-  const mt = new THREE.Mesh(new THREE.ConeGeometry(80+Math.random()*70, h, 6), _MT_NEAR);
-  mt.position.set(Math.cos(a)*600, h*0.32, Math.sin(a)*600);
-  mt.rotation.y = Math.random()*3;
-  scene.add(mt);
-}
+// ============ 远景山脉：连绵山脊 + 顶点着色（受光面/背光面/雪线/大气透视） ============
+// 用一条环形连续网格取代孤立三角锥：多重噪声叠加出自然起伏的山脊线，
+// 每个顶点按高度和朝向着色——山脊积雪、向阳面暖、背阴面冷，越远越融进雾色。
+(function buildFarMountains(){
+  // 一维平滑噪声（多层叠加）
+  function hash(n){ const s=Math.sin(n*127.1)*43758.5453; return s-Math.floor(s); }
+  function noise1(x){
+    const i=Math.floor(x), f=x-i;
+    const u=f*f*(3-2*f);
+    return hash(i)*(1-u)+hash(i+1)*u;
+  }
+  function ridge(x, seed){
+    let v=0, amp=1, fr=1, sum=0;
+    for(let o=0;o<5;o++){ v+=noise1(x*fr+seed*13.7)*amp; sum+=amp; amp*=0.5; fr*=2.07; }
+    return v/sum;
+  }
+
+  function makeRange(radius, baseH, peakH, seg, seed, palette, snowLine){
+    const pos=[], col=[], idx=[];
+    const cLow =new THREE.Color(palette.low);
+    const cMid =new THREE.Color(palette.mid);
+    const cHigh=new THREE.Color(palette.high);
+    const cSnow=new THREE.Color(palette.snow);
+    const rows=4; // 高度分层：0 山脚 → 3 山脊
+    // 先算每个方位角的山脊高度
+    const heights=[];
+    for(let i=0;i<=seg;i++){
+      const a=i/seg*Math.PI*2;
+      // 主脊 + 次脊，做成连绵而非锯齿
+      let h = ridge(i/seg*7.0, seed)*0.62 + ridge(i/seg*19.0, seed+2)*0.30 + ridge(i/seg*43.0, seed+5)*0.08;
+      h = Math.pow(h, 1.35);
+      heights.push(baseH + h*(peakH-baseH));
+    }
+    // 环形山墙：每层顶点沿半径做轻微内收，形成面朝相机的坡面
+    for(let i=0;i<=seg;i++){
+      const a=i/seg*Math.PI*2;
+      const H=heights[i];
+      // 坡面朝向不同 → 明暗：用相邻高度差近似山脊法线
+      const slope=(heights[Math.min(i+1,seg)]-heights[Math.max(i-1,0)]);
+      for(let r=0;r<rows;r++){
+        const t=r/(rows-1);
+        // 山体从山脚(r=0)向外微微倾斜，山脊(r=1)略向内，形成立体坡
+        const rr = radius + (1-t)*26 + Math.sin(a*3+seed)*8;
+        pos.push(Math.cos(a)*rr, t*H, Math.sin(a)*rr);
+        // 高度配色
+        const c=new THREE.Color();
+        if(t<0.5) c.copy(cLow).lerp(cMid, t/0.5);
+        else c.copy(cMid).lerp(cHigh, (t-0.5)/0.5);
+        // 雪线：高处覆雪
+        if(H>baseH+(peakH-baseH)*snowLine){
+          // 只有越过雪线且足够高的山尖才覆雪，量要克制（否则整条山脊泛白像云带）
+          const peakFactor=Math.max(0,(H-(baseH+(peakH-baseH)*snowLine))/((peakH-baseH)*(1-snowLine)));
+          const snowT=Math.max(0,(t-snowLine)/(1-snowLine))*peakFactor;
+          c.lerp(cSnow, Math.min(0.75, snowT*0.9));
+        }
+        // 受光/背光：坡面朝向 + 高度带来的明暗
+        const lit = 1.0 - slope*0.010 + (t-0.5)*0.10;
+        c.multiplyScalar(Math.max(0.55,Math.min(1.18,lit)));
+        col.push(c.r,c.g,c.b);
+      }
+    }
+    for(let i=0;i<seg;i++){
+      for(let r=0;r<rows-1;r++){
+        const a=i*rows+r, b=(i+1)*rows+r, cc=(i+1)*rows+r+1, d=i*rows+r+1;
+        idx.push(a,b,d, b,cc,d);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true, fog:false, side:THREE.DoubleSide}));
+    scene.add(m);
+    return m;
+  }
+
+  // 三层：最远最淡（融进天光），中层，最近最深；仅极高峰顶覆薄雪
+  makeRange(780, 44, 132, 200, 1.3,
+    {low:0x8a94a4, mid:0x707f95, high:0x5c6e86, snow:0xb8c4d0}, 0.66);
+  makeRange(660, 40, 118, 200, 4.7,
+    {low:0x667487, mid:0x4e5e75, high:0x3d4f68, snow:0xa8b6c8}, 0.64);
+  makeRange(545, 36, 104, 200, 9.1,
+    {low:0x3c4658, mid:0x2b3648, high:0x1e2a3c, snow:0x94a2b8}, 0.62);
+})();
 
 const fogs = [];
 for(let i=0;i<5;i++){
