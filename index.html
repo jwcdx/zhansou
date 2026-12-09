@@ -31,6 +31,15 @@
   .keyhint b { color:#e6cba0; border:1px solid rgba(170,120,72,.5); background:rgba(40,28,20,.55); padding:2px 8px; border-radius:2px; margin-right:5px; font-weight:normal; }
   .btn { background:linear-gradient(180deg,#b84830,#8a2e1c); color:#f3e4cc; border:1px solid #c8623e; border-radius:2px; padding:12px 46px; font-size:17px; letter-spacing:6px; text-indent:6px; cursor:pointer; font-family:inherit; transition:all .15s; box-shadow:0 4px 0 #5a1a0e, 0 10px 26px rgba(0,0,0,.5); }
   .btn:active { transform:translateY(4px); box-shadow:0 1px 0 #5a1a0e; }
+  /* 立即入局：主推按钮，更醒目、带呼吸光 */
+  .btn.hot { background:linear-gradient(180deg,#d8522e,#9c2c14); border-color:#e8874a; font-size:19px; padding:14px 40px;
+    box-shadow:0 5px 0 #5a1a0e, 0 0 26px rgba(230,110,50,.55), 0 12px 30px rgba(0,0,0,.55);
+    animation:hotPulse 1.8s ease-in-out infinite; }
+  .btn.hot:active { transform:translateY(4px); box-shadow:0 1px 0 #5a1a0e, 0 0 18px rgba(230,110,50,.5); }
+  @keyframes hotPulse { 0%,100%{ box-shadow:0 5px 0 #5a1a0e, 0 0 20px rgba(230,110,50,.45), 0 12px 30px rgba(0,0,0,.55); } 50%{ box-shadow:0 5px 0 #5a1a0e, 0 0 34px rgba(255,140,60,.8), 0 12px 30px rgba(0,0,0,.55); } }
+  .btn.subtle { background:linear-gradient(180deg,#3a2a22,#241812); color:#a89178; border-color:#5a4634; font-size:13px; padding:8px 30px;
+    box-shadow:0 3px 0 #140c08; letter-spacing:3px; margin-top:10px; }
+  .btn.subtle:active { transform:translateY(3px); box-shadow:0 1px 0 #140c08; }
   #startbtn { margin-top:22px; padding:18px 72px; font-size:22px; letter-spacing:12px; text-indent:12px; animation:btnPulse 1.9s ease-in-out infinite; }
   @keyframes btnPulse { 0%,100%{ filter:brightness(1);} 50%{ filter:brightness(1.18);} }
   #qsel { display:flex; align-items:center; gap:10px; margin:18px 0 0; }
@@ -73,14 +82,14 @@
     .verline { margin-top:6px; margin-bottom:auto; }
   }
 
-  #hud { position:absolute; top:0; left:0; right:0; padding:16px 22px; z-index:10; display:none; pointer-events:none; }
-  #hpwrap { width:300px; height:15px; background:#1a1410; border:1px solid #6a4230; position:relative; }
+  #hud { position:absolute; top:0; left:0; right:0; padding:10px 12px; z-index:10; display:none; pointer-events:none; }
+  #hpwrap { width:186px; height:11px; background:#1a1410; border:1px solid #6a4230; position:relative; }
   #hpbar { height:100%; width:100%; background:linear-gradient(90deg,#7a2418,#c0402c); transition:width .2s; }
-  #hptext { position:absolute; right:6px; top:-1px; font-size:11px; color:#e8d0b0; line-height:15px; text-shadow:0 0 4px #000; }
-  #energywrap { width:300px; height:9px; background:#141410; border:1px solid #4a4a38; margin-top:5px; position:relative; }
+  #hptext { position:absolute; right:5px; top:-1px; font-size:9px; color:#e8d0b0; line-height:11px; text-shadow:0 0 4px #000; }
+  #energywrap { width:186px; height:7px; background:#141410; border:1px solid #4a4a38; margin-top:4px; position:relative; }
   #energybar { height:100%; width:0%; background:linear-gradient(90deg,#3a4a5a,#7a98b0); transition:width .2s; }
   #energybar.full { background:linear-gradient(90deg,#9a6a28,#e8b84e); box-shadow:0 0 14px rgba(220,170,70,.7); }
-  #energytext { position:absolute; right:4px; top:-3px; font-size:9px; color:#a08ab8; letter-spacing:1px; }
+  #energytext { position:absolute; right:4px; top:-3px; font-size:8px; color:#a08ab8; letter-spacing:1px; }
   /* 奥义演出 */
   #letterbox { position:absolute; inset:0; z-index:17; pointer-events:none; }
   #letterbox .lb { position:absolute; left:0; right:0; height:0; background:#000; transition:height .45s ease; }
@@ -93,7 +102,7 @@
   #ultname.show { opacity:1; }
   #ultname.show .un1 { opacity:1; transform:translateY(0); }
   #ultname.show .un2 { opacity:1; transform:scale(1); }
-  .tbtn.ult { right:30px; bottom:222px; width:80px; height:80px; line-height:80px; border-color:rgba(255,190,80,.85); color:#ffd060; font-size:15px; }
+  .tbtn.ult { right:20px; bottom:180px; width:72px; height:72px; line-height:72px; border-color:rgba(255,190,80,.85); color:#ffd060; font-size:14px; }
   .tbtn.ready { box-shadow:0 0 20px rgba(255,190,80,.75), inset 0 0 14px rgba(255,160,40,.5); }
   /* 任务横幅：宣纸墨底 + 朱红印章描边，与下方器官标签分层 */
   #objective { color:#e8d6ae; font-size:13px; letter-spacing:1.5px; margin-top:12px;
@@ -101,22 +110,16 @@
     background:linear-gradient(90deg, rgba(32,26,20,.88), rgba(24,18,14,.55));
     border-left:3px solid #b84830; border-radius:1px; text-shadow:0 1px 3px #000; }
   #compass { font-size:26px; color:#d4583c; text-shadow:0 0 10px rgba(200,64,44,.9); margin-left:60px; transform-origin:center; }
-  /* 器官标签：未获得更暗更小、拉大间距，降低视觉噪音；已获得才点亮 */
-  #organs { margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; max-width:470px; padding-top:6px;
-    border-top:1px solid rgba(120,90,60,.22); }
-  .organ { padding:2px 7px; font-size:10px; letter-spacing:1px; border:1px solid rgba(90,70,50,.4);
-    color:#4a4038; background:rgba(10,6,4,.45); opacity:.75; }
-  .organ.got { color:#ffd070; border-color:#a06a20; background:rgba(60,36,12,.6); opacity:1; text-shadow:0 0 8px rgba(255,180,60,.6); }
   #skills { position:absolute; bottom:24px; right:26px; display:none; gap:10px; pointer-events:none; }
   .skill { width:64px; height:64px; border:1px solid #8a6a30; border-radius:8px; background:rgba(20,10,6,.7); color:#ffd88a; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; overflow:hidden; }
   .skill .nm { font-size:13px; letter-spacing:2px; }
   .skill .key { font-size:10px; color:#8a7a5a; margin-top:2px; }
   .skill .cdmask { position:absolute; inset:0; background:rgba(0,0,0,.65); opacity:0; }
   .skill .cdtext { position:absolute; font-size:20px; color:#ffca6a; }
-  .skill.locked { opacity:.35; filter:grayscale(0.9); }
-  .tbtn.locked { opacity:.35; filter:grayscale(0.9); }
-  #mute { position:absolute; top:14px; right:16px; z-index:16; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:18px; text-align:center; line-height:38px; cursor:pointer; user-select:none; }
-  #fs { position:absolute; top:14px; right:64px; z-index:16; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:17px; text-align:center; line-height:38px; cursor:pointer; user-select:none; }
+  .skill.locked { display:none !important; }
+  .tbtn.locked { display:none !important; }
+  #mute { position:absolute; top:14px; right:16px; z-index:25; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:18px; text-align:center; line-height:38px; cursor:pointer; user-select:none; touch-action:manipulation; }
+  #fs { position:absolute; top:14px; right:64px; z-index:25; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:17px; text-align:center; line-height:38px; cursor:pointer; user-select:none; touch-action:manipulation; }
 
   /* 目标距离指示 */
   #navdist { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:12; display:none; align-items:baseline; gap:7px; padding:6px 18px 7px; background:linear-gradient(180deg,rgba(30,14,9,.88),rgba(12,6,4,.72)); border:1px solid #7a4a22; border-radius:4px; pointer-events:none; box-shadow:0 0 20px rgba(0,0,0,.75), inset 0 0 14px rgba(200,110,40,.12); }
@@ -201,7 +204,7 @@
   #dlgmark { position:absolute; right:16px; top:-64px; font-size:112px; line-height:1; color:rgba(205,95,55,.10); font-family:serif; font-weight:bold; pointer-events:none; user-select:none; }
   #dlgtext.nar { text-align:center; color:#a89880; font-size:15px; letter-spacing:1.5px; }
   #dlgchap { font-size:11px; letter-spacing:5px; color:#7a5a3a; margin-bottom:5px; }
-  #logbtn { position:absolute; top:64px; right:16px; z-index:16; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:13px; line-height:38px; text-align:center; cursor:pointer; user-select:none; display:none; }
+  #logbtn { position:absolute; top:64px; right:16px; z-index:25; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:13px; line-height:38px; text-align:center; cursor:pointer; user-select:none; touch-action:manipulation; display:none; }
   #storylog { position:absolute; inset:0; z-index:22; background:rgba(6,4,5,.965); display:none; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
   #storylog.on { display:flex; }
   #storylog h2 { font-size:22px; letter-spacing:10px; color:#d4a24e; margin-bottom:6px; }
@@ -292,16 +295,6 @@
       <div id="hpwrap"><div id="hpbar"></div><div id="hptext">100/100</div></div>
       <div id="energywrap"><div id="energybar"></div><div id="energytext">妖气</div></div>
       <div id="objective"></div>
-      <div id="organs">
-        <div class="organ" id="org-eye">右眼 ✕</div>
-        <div class="organ" id="org-arm">左腕 ✕</div>
-        <div class="organ" id="org-blade">妖刀 ✕</div>
-        <div class="organ" id="org-skin">皮肤 ✕</div>
-        <div class="organ" id="org-legs">双腿 ✕</div>
-        <div class="organ" id="org-ears">双耳 ✕</div>
-        <div class="organ" id="org-heart">心脏 ✕</div>
-        <div class="organ" id="org-face">面容 ✕</div>
-      </div>
     </div>
     <div id="compass">➤</div>
   </div>
@@ -350,9 +343,10 @@
     <span><b>K</b>剑气斩</span><span><b>L</b>居合</span><span><b>R</b>奥义</span>
     <span><b>跟随光柱</b>寻找祭坛</span>
   </div>
-  <button class="btn" id="startbtn">开 始 游 戏</button>
+  <button class="btn hot" id="quickbtn">⚡ 立 即 入 局 · 开 打</button>
+  <button class="btn subtle" id="startbtn">观看序章剧情</button>
   <div id="qsel"><span>画 质</span><b data-q="0">精 美</b><b data-q="1" class="on">均 衡</b><b data-q="2">极 速</b></div>
-  <div class="verline">原创和风除祟动作小游戏 · 全部内容均为原创 · v1.0</div>
+  <div class="verline">原创和风除祟动作小游戏 · 全部内容均为原创 · v1.1</div>
 </div>
 
 <div class="overlay hidden" id="gameover">
@@ -382,12 +376,12 @@
 </div>
 
 <div id="joy"><div id="joyStick"></div></div>
-<div class="tbtn big locked" id="btnAtk">攻击</div>
+<div class="tbtn big" id="btnAtk">攻击</div>
 <div class="tbtn" id="btnDash">疾步</div>
 <div class="tbtn locked" id="btnJq">剑气</div>
 <div class="tbtn locked" id="btnIai">居合</div>
 <div class="tbtn ult locked" id="btnUlt">奥义</div>
-<div class="tbtn" id="btnJump" style="width:74px;height:74px;line-height:74px;border-color:rgba(120,200,255,.7);color:#bfe4ff;right:46px;bottom:44px;">跳跃</div>
+<div class="tbtn" id="btnJump" style="width:74px;height:74px;line-height:74px;border-color:rgba(120,200,255,.7);color:#bfe4ff;right:116px;bottom:104px;">跳跃</div>
 </div>
 
 <script>/* Three.js r149 已内联，离线可玩，无需联网 */
@@ -482,7 +476,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // 色彩与影调（浮世绘：低饱和、宣纸暖灰、平涂套色）
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.94;
+renderer.toneMappingExposure = 1.04;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9a9c92);
@@ -631,11 +625,13 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 900)
 // ============ 卡通着色（浮世绘：三段平涂，暖灰阶，不做高亮高饱和） ============
 const TOON_RAMP = (function(){
   // 6 阶 + 线性采样：保留浮世绘平涂层次，但过渡细腻不生硬（无马赛克色块）
-  const steps = 6;
+  const steps = 16;
   const data = new Uint8Array(steps*4);
-  const vals = [92, 132, 168, 198, 222, 244];
   for(let i=0;i<steps;i++){
-    data[i*4]=vals[i]; data[i*4+1]=vals[i]; data[i*4+2]=vals[i]; data[i*4+3]=255;
+    // 由暗到亮的平滑曲线，保留三段式倾向但过渡细腻（写实不生硬）
+    const u = i/(steps-1);
+    const v = Math.round(66 + 178*(u*0.62 + u*u*0.38));
+    data[i*4]=v; data[i*4+1]=v; data[i*4+2]=v; data[i*4+3]=255;
   }
   const t = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
   t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -675,7 +671,9 @@ const OUTLINE_MAT = new THREE.ShaderMaterial({
 function addOutline(root, thick){
   // 移动端且后处理开启时跳过几何描边：后处理已有基于深度的墨线边缘，
   // 几何壳会让每个角色部件的 draw call 翻倍。关掉后处理时保留描边保证风格。
-  if(LOW_POWER && typeof POST !== 'undefined' && POST.on) return;
+  // 一律跳过几何描边：每个部件的背面外扩壳会让 draw call 翻倍，
+  // 边缘轮廓统一交给后处理的深度墨线（已随写实化增强），这是最大的一笔性能节省
+  if(typeof POST !== 'undefined' && POST.on) return;
   const list = [];
   root.traverse(o=>{
     if(o.isMesh && o.material && !o.material.transparent && o.material.side !== THREE.DoubleSide && !o.userData.noOutline && !o.userData.isOutline && !o.userData.outlined) list.push(o);
@@ -713,8 +711,8 @@ const compMat = new THREE.ShaderMaterial({
   uniforms:{
     tDiffuse:{value:null}, tBloom:{value:null}, tDepth:{value:null},
     uTexel:{value:new THREE.Vector2(1/1024,1/512)},
-    uTime:{value:0}, uBloom:{value:0.12}, uImpact:{value:0}, uVignette:{value:0.38},
-    uInk:{value:1.32}, uTint:{value:new THREE.Color(1.05,1.0,0.90)}
+    uTime:{value:0}, uBloom:{value:0.08}, uImpact:{value:0}, uVignette:{value:0.38},
+    uInk:{value:1.35}, uTint:{value:new THREE.Color(1.05,1.0,0.90)}
   },
   vertexShader: POST_VERT,
   fragmentShader: [
@@ -768,12 +766,12 @@ const compMat = new THREE.ShaderMaterial({
     '  col += bl * uBloom * 0.7;',
     // 浮世绘套色：细阶轻微平涂，保留版画感但不出现马赛克色块
     '  vec3 pq = floor(col * 14.0 + 0.5) / 14.0;',
-    '  col = mix(col, pq, 0.20);',
-    '  col = mix(col, vec3(luma(col)) * vec3(1.05,1.0,0.90), 0.13);',
+    '  col = mix(col, pq, 0.08);',
+    '  col = mix(col, vec3(luma(col)) * vec3(1.03,1.0,0.94), 0.06);',
     '  col *= uTint;',
     // 宣纸纤维：连续噪声，细腻纸纹（非方块）
     '  float fib = h21(uv*vec2(760.0,470.0)) * h21(uv.yx*vec2(470.0,760.0));',
-    '  col *= 0.984 + 0.016*fib;',
+    '  col *= 0.991 + 0.009*fib;',
     '  float v = smoothstep(0.98, 0.42, length(d));',
     '  col *= mix(1.0, v, uVignette);',
     '  if(uImpact > 0.002){',
@@ -838,7 +836,7 @@ function initPost(){
   postQuad.frustumCulled = false;
   postScene.add(postQuad);
   if(LOW_POWER){
-    compMat.uniforms.uBloom.value = 0.10;
+    compMat.uniforms.uBloom.value = 0.07;
     compMat.uniforms.uInk.value = 1.15;
   }
   try{
@@ -862,16 +860,13 @@ function renderFrame(time){
     brightMat.uniforms.tDiffuse.value = rtScene.texture;
     _drawPass(brightMat, rtBright);
 
+    // 单遍对角模糊替代横竖两遍：省一个全屏 pass，泛光更克制（写实）
     blurMat.uniforms.tDiffuse.value = rtBright.texture;
-    blurMat.uniforms.uDir.value.set(1/rtBright.width, 0);
+    blurMat.uniforms.uDir.value.set(0.9/rtBright.width, 0.9/rtBright.height);
     _drawPass(blurMat, rtBlurA);
 
-    blurMat.uniforms.tDiffuse.value = rtBlurA.texture;
-    blurMat.uniforms.uDir.value.set(0, 1/rtBright.height);
-    _drawPass(blurMat, rtBlurB);
-
     compMat.uniforms.tDiffuse.value = rtScene.texture;
-    compMat.uniforms.tBloom.value = rtBlurB.texture;
+    compMat.uniforms.tBloom.value = rtBlurA.texture;
     compMat.uniforms.tDepth.value = rtScene.depthTexture;
     compMat.uniforms.uTime.value = time || 0;
     compMat.uniforms.uImpact.value = G.impact || 0;
@@ -934,13 +929,13 @@ document.addEventListener('fullscreenchange', ()=>{ setTimeout(applyFit, 120); s
 const WORLD = 520;
 
 // ============ 光照（浮世绘：柔和纸面平涂光，弱化方向性阴影）============
-const hemiLight = new THREE.HemisphereLight(0xb8c4cc, 0x7a6a58, 0.78);
+const hemiLight = new THREE.HemisphereLight(0xc2ccd4, 0x8a7860, 0.92);
 scene.add(hemiLight);
 scene.add(new THREE.AmbientLight(0x8a8478, 0.34));
-const moonLight = new THREE.DirectionalLight(0xffe9c8, 1.35);
+const moonLight = new THREE.DirectionalLight(0xfff0d8, 1.55);
 moonLight.position.set(72, 58, -44);
 moonLight.castShadow = true;
-moonLight.shadow.mapSize.set(LOW_POWER?1024:2048, LOW_POWER?1024:2048);
+moonLight.shadow.mapSize.set(LOW_POWER?768:1536, LOW_POWER?768:1536);
 moonLight.shadow.camera.left = -42; moonLight.shadow.camera.right = 42;
 moonLight.shadow.camera.top = 42; moonLight.shadow.camera.bottom = -42;
 moonLight.shadow.camera.near = 1;
@@ -953,10 +948,7 @@ scene.add(moonLight.target);
 const rimLight = new THREE.DirectionalLight(0xa8bccf, 0.42);
 rimLight.position.set(-46, 30, 44);
 scene.add(rimLight);
-const bloodLight = new THREE.PointLight(0xd45838, 0.5, 130);
-bloodLight.position.set(0, 24, 0);
-bloodLight.castShadow = false;
-scene.add(bloodLight);
+const bloodLight = { intensity:0 }; // 移除逐像素点光源以提帧，动态引用转为安全空操作
 
 // 朱红日轮（浮世绘「日之丸」，配合天穹贴图里的日轮位置）
 const moon = new THREE.Mesh(new THREE.SphereGeometry(30, 26, 26), new THREE.MeshBasicMaterial({color:0xc8402c, fog:false}));
@@ -1514,69 +1506,43 @@ const _MOSS_M = new THREE.MeshStandardMaterial({color:0x354028, roughness:1, fla
 // 层叠岩：多层破碎岩盘错落堆叠，呈现沉积岩层理，是连绵岩脉的基本单元
 // 自然岩山：嶙峋峭壁主体 + 多级层叠悬崖 + 崩落碎岩，壮观且有自然层理
 function rock(x,z,s,noReg){
+  // 圆润厚实的棱角巨岩：规则多面体 + 温和整体缩放，无逐顶点尖刺
   const g = new THREE.Group();
-  const seed = Math.random()*100;
-  const mats = [_ROCK_M,_ROCK_D,_ROCK_L,_ROCK_M,_ROCK_D,_ROCK_L];
-  // 主体：高耸的不规则岩峰（低多边形锥体，顶点扰动出峭壁棱面）
-  const H = s*(1.9+Math.random()*0.8);
-  const coreGeo = new THREE.ConeGeometry(s*1.05, H, 7+Math.floor(Math.random()*3), 3);
-  const cp = coreGeo.attributes.position;
-  for(let v=0; v<cp.count; v++){
-    const yy = cp.getY(v);
-    const n = 1 + (Math.random()-0.5)*0.34;
-    cp.setX(v, cp.getX(v)*n);
-    cp.setZ(v, cp.getZ(v)*n);
-    cp.setY(v, yy + (Math.random()-0.5)*s*0.22);
+  const mats = [_ROCK_M,_ROCK_D,_ROCK_L];
+  function chunk(rad, mat, detail){
+    const geo = new THREE.IcosahedronGeometry(rad, detail||0);
+    const m = new THREE.Mesh(geo, mat);
+    return m;
   }
-  coreGeo.computeVertexNormals();
-  const core = new THREE.Mesh(coreGeo, mats[Math.floor(seed)%mats.length]);
-  core.position.y = H*0.5; g.add(core);
-  // 多级层叠悬崖：环绕主体的错落岩台，越往上越小，形成层层叠叠的峭壁
-  const tiers = 3 + Math.floor(Math.random()*2);
-  let y = s*0.12;
-  for(let i=0;i<tiers;i++){
-    const t = i/tiers;
-    const w = s*(1.5 - t*0.95) * (0.82+Math.random()*0.36);
-    const h = s*(0.18+Math.random()*0.12);
-    const geo = new THREE.CylinderGeometry(w*0.8, w, h, 8+Math.floor(Math.random()*3), 1);
-    const pos = geo.attributes.position;
-    for(let v=0; v<pos.count; v++){
-      const n = 1 + (Math.random()-0.5)*0.3;
-      pos.setX(v, pos.getX(v)*n); pos.setZ(v, pos.getZ(v)*n);
-    }
-    geo.computeVertexNormals();
-    const slab = new THREE.Mesh(geo, mats[(i+Math.floor(seed))%mats.length]);
-    const a = seed + i*1.7;
-    const rr = s*(0.12+Math.random()*0.2);
-    slab.position.set(Math.cos(a)*rr, y+h*0.5, Math.sin(a)*rr);
-    slab.rotation.y = seed + i*0.7;
-    slab.scale.z = 0.68+Math.random()*0.44;
-    g.add(slab);
-    y += h*1.55;
+  const baseR = s*(0.95+Math.random()*0.18);
+  // 主岩：厚实饱满，底部略埋入地面
+  const core = chunk(baseR, mats[Math.floor(Math.random()*3)], 0);
+  core.scale.set(1.05, 0.82, 0.95);
+  core.position.y = baseR*0.6; core.rotation.y = Math.random()*6.28;
+  g.add(core);
+  // 侧倚岩：2 块中等岩体环抱，高低错落
+  const sideN = 2;
+  for(let i=0;i<sideN;i++){
+    const a = Math.random()*Math.PI*2, rr = baseR*0.9;
+    const cr = baseR*(0.55+Math.random()*0.18);
+    const m = chunk(cr, mats[Math.floor(Math.random()*3)], 0);
+    m.scale.set(1.05, 0.8, 0.92);
+    m.position.set(Math.cos(a)*rr, cr*0.5, Math.sin(a)*rr);
+    m.rotation.y = Math.random()*6.28;
+    g.add(m);
   }
-  // 崩落巨岩：山脚散落的大块岩体（不是碎石子，是半人高的崩塌岩块）
-  for(let i=0;i<3+Math.floor(Math.random()*2);i++){
-    const a = Math.random()*Math.PI*2, rr = s*(1.0+Math.random()*0.7);
-    const bs = s*(0.34+Math.random()*0.3);
-    const chunk = new THREE.Mesh(new THREE.DodecahedronGeometry(bs,0), Math.random()<0.5?_ROCK_M:_ROCK_D);
-    chunk.position.set(Math.cos(a)*rr, bs*0.62, Math.sin(a)*rr);
-    chunk.scale.set(1, 0.7+Math.random()*0.5, 0.85);
-    chunk.rotation.set((Math.random()-0.5)*0.3, Math.random()*3, (Math.random()-0.5)*0.3);
-    g.add(chunk);
-  }
-  // 顶部碎岩尖 + 苔痕
-  const cap = new THREE.Mesh(new THREE.DodecahedronGeometry(s*0.3,0), _ROCK_L);
-  cap.position.set((Math.random()-0.5)*s*0.2, H+s*0.05, (Math.random()-0.5)*s*0.2);
-  cap.scale.set(1,0.8,0.9); cap.rotation.y=seed; g.add(cap);
-  if(Math.random()<0.5){
-    const moss = new THREE.Mesh(new THREE.IcosahedronGeometry(s*0.32,0), _MOSS_M);
-    moss.position.set((Math.random()-0.5)*s*0.5, s*0.2, (Math.random()-0.5)*s*0.4);
-    moss.scale.set(1,0.22,1); g.add(moss);
+  // 顶伏岩：一块小岩压在主岩顶部一侧，打破对称
+  if(Math.random()<0.55){
+    const cr = baseR*0.42;
+    const m = chunk(cr, mats[Math.floor(Math.random()*3)], 0);
+    m.scale.set(1.1, 0.7, 1);
+    m.position.set((Math.random()-0.5)*baseR*0.4, baseR*1.05, (Math.random()-0.5)*baseR*0.4);
+    m.rotation.y = Math.random()*6.28; g.add(m);
   }
   g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
   g.position.set(x,0,z); scene.add(g);
-  const cRK = addColC(x, z, s*1.05);
-  if(!noReg) regPlace(g, s*1.05, (a,b)=>{ cRK.x=a; cRK.z=b; });
+  const cRK = addColC(x, z, s*1.0);
+  if(!noReg) regPlace(g, s*1.0, (a,b)=>{ cRK.x=a; cRK.z=b; });
 }
 // 连绵岩脉：沿折线密集铺设层叠岩 + 底部连绵岩脊基座，主动避路避坛（免摆位注册，保持连绵）
 function rockRidge(pts, s, gap){
@@ -1597,11 +1563,13 @@ function rockRidge(pts, s, gap){
         const base = new THREE.Mesh(new THREE.DodecahedronGeometry(s*(1.4+Math.random()*0.5),0),
           Math.random()<0.5?_ROCK_M:_ROCK_D);
         base.position.set(nx+px*(Math.random()-0.5)*s, s*0.32, nz+pz*(Math.random()-0.5)*s);
-        base.scale.set(1.5, 0.55, 1.2); base.rotation.y=Math.random()*3;
+        base.scale.set(1.25, 0.95, 1.15); base.rotation.set((Math.random()-0.5)*0.2,Math.random()*3,(Math.random()-0.5)*0.2);
         base.castShadow=true; base.receiveShadow=true; scene.add(base);
         addColC(nx, nz, s*1.1);
       }
       rock(nx,nz,s*(0.8+Math.random()*0.55), true);   // 免注册，保持密集连绵
+      // 岩脉占地登记为避让体：房屋/摆件会被 resolvePlacement 推离岩脊，杜绝穿模
+      HILLS.push({x:nx, z:nz, r: s*1.15});
     }
   }
 }
@@ -1803,11 +1771,14 @@ function groundHeightAt(x,z,footY){
 // ============ 地形塑形：按地域之名重塑地貌 ============
 // 棱角层叠岩：顶点扰动的多面体（非光滑半圆球），带出峭壁棱面与破碎岩层
 const _hillGeo = (function(){
-  const g = new THREE.IcosahedronGeometry(1, 0);   // 20 面棱角基型
+  // 规则二十面体，不做逐顶点扰动（扰动会产生尖锐利峰，密集堆叠后像碎玻璃）
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  // 仅做一次性的整体低频起伏：基于顶点方向的平滑正弦，保留自然棱面但不尖刺
   const p = g.attributes.position;
   for(let i=0;i<p.count;i++){
-    const n = 0.76 + Math.random()*0.46;           // 逐顶点扰动 → 嶙峋不圆滑
-    p.setXYZ(i, p.getX(i)*n, p.getY(i)*n, p.getZ(i)*n);
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const w = 1 + 0.06*Math.sin(x*3.1+z*2.3) + 0.05*Math.cos(y*2.7-x*1.9);
+    p.setXYZ(i, x*w, y*w, z*w);
   }
   g.computeVertexNormals();
   return g;
@@ -1835,7 +1806,7 @@ function hill(x,z,r,h,c){
   for(let i=0;i<tiers;i++){
     const t = i/tiers;
     const w = r*(1.02 - t*0.28) * (0.86+Math.random()*0.28);
-    const hh = h*(0.30+Math.random()*0.16);
+    const hh = h*(0.52+Math.random()*0.2);
     const slab = new THREE.Mesh(_hillGeo, mat);
     const a = Math.random()*Math.PI*2, off = r*(0.10+Math.random()*0.22);
     slab.position.set(x+Math.cos(a)*off, hh*0.42 + i*h*0.14, z+Math.sin(a)*off);
@@ -1845,7 +1816,8 @@ function hill(x,z,r,h,c){
     scene.add(slab);
   }
   addColC(x, z, r*0.82);          // 山体也是实心的，不再走进山里
-  HILLS.push({x, z, r: r*0.82});  // 登记实际占地，供建筑摆位避让
+  // 登记占地供建筑避让：半径要覆盖层叠岩盘（最外约 r*1.1），否则房屋会嵌进岩盘穿模
+  HILLS.push({x, z, r: r*1.08});
 }
 const _TERRAIN_AVOID = [[-215,70],[-30,-240],[200,95],[255,-205],[-250,-160],[85,245],[0,150]];
 function terrainClear(x,z,pad){
@@ -1864,7 +1836,8 @@ function hillRing(cx,cz,rad,n,h0,h1,c,spread){
 }
 // 地表碎石/枯草：InstancedMesh 批量铺设，几乎不增加 draw call
 function scatterBits(cx,cz,rad,n,color,smin,smax,tall){
-  const geo = tall ? new THREE.ConeGeometry(1, 2.6, 3) : new THREE.OctahedronGeometry(1,0);
+  // 统一低矮圆润碎石：不再生成三棱尖锥（那像草尖，杂乱无章）
+  const geo = new THREE.OctahedronGeometry(1,0);
   const _sc = new THREE.Color(color).multiplyScalar(0.62);
   const mat = new THREE.MeshStandardMaterial({color:_sc, roughness:1, flatShading:true});
   const inst = new THREE.InstancedMesh(geo, mat, n);
@@ -1872,9 +1845,9 @@ function scatterBits(cx,cz,rad,n,color,smin,smax,tall){
   for(let i=0;i<n;i++){
     const a = Math.random()*Math.PI*2, r = Math.sqrt(Math.random())*rad;
     const sc = smin+Math.random()*(smax-smin);
-    d.position.set(cx+Math.cos(a)*r, tall? sc*1.1 : sc*0.28, cz+Math.sin(a)*r);
-    d.rotation.set(tall?0:Math.random()*3, Math.random()*3, tall?(Math.random()-0.5)*0.3:Math.random()*3);
-    d.scale.set(sc*(tall?0.5:1.05), sc*(tall?1:0.74), sc*(tall?0.5:0.86));
+    d.position.set(cx+Math.cos(a)*r, sc*0.22, cz+Math.sin(a)*r);
+    d.rotation.set(Math.random()*3, Math.random()*3, Math.random()*3);
+    d.scale.set(sc*0.9, sc*0.5, sc*0.8);
     d.updateMatrix(); inst.setMatrixAt(i, d.matrix);
   }
   inst.instanceMatrix.needsUpdate = true;
@@ -1882,6 +1855,7 @@ function scatterBits(cx,cz,rad,n,color,smin,smax,tall){
   inst.receiveShadow = true;
   scene.add(inst);
 }
+
 function stoneLantern(x,z,sc){
   const g = new THREE.Group();
   const m = toonMat(0x1e1e26);
@@ -2125,15 +2099,15 @@ addTerrace(160,150, 19,19, 5, 0.56, 0x463e50);
       [[-15,-18],[-19,-40],[-24,-66],[-30,-95]],
       [[15,-18],[19,-40],[25,-66],[31,-95]]
     ];
-    bands.forEach(pts=>rockRidge(pts, 4.4, 11));
-    // 出生点环形大岩：无论朝哪个方向看都有层叠岩（避开道路走廊）
-    for(let i=0;i<14;i++){
-      const a = i/14*Math.PI*2 + 0.2;
-      const R = 46 + Math.random()*16;
+    bands.forEach(pts=>rockRidge(pts, 3.0, 12));
+    // 出生点环形岩：少量中等体量点缀，给近景林带留出空间（避开道路走廊）
+    for(let i=0;i<8;i++){
+      const a = i/8*Math.PI*2 + 0.2;
+      const R = 52 + Math.random()*20;
       const x = Math.cos(a)*R, z = Math.sin(a)*R;
       if(roadNearest(x,z)[2] < 16) continue;      // 不压路
       if(ROAD_TARGETS.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<16)) continue;
-      rock(x,z,3.6+Math.random()*1.8);
+      rock(x,z,2.2+Math.random()*1.1);
     }
   })();
 
@@ -2164,7 +2138,7 @@ hillRing(-450,320,148,12,7,16,0x1a2a30,20);
 scatterBits(-450,320,115,90,0x2a3a40,0.3,1.0,true);
 mistPatch(-450,320,120,8,0x7aa8b8,0.08);
 scatterBits(0,0,300,170,0x4a423c,0.22,0.7);
-scatterBits(0,0,300,90,0x3a322c,0.18,0.5,true);
+scatterBits(0,0,300,40,0x3a322c,0.18,0.5,true);
 [[-120,-40],[-96,-60],[-150,20],[70,-140],[40,-118],[112,-96],[-40,150],[18,178],[-160,-120],[150,150]].forEach(([x,z])=>gravestone(x,z,0.9+Math.random()*0.6));
 bloodPool(46,58,9); bloodPool(-120,-95,7);
 mistPatch(0,0,240,7,0x6a5a7a,0.06);
@@ -2194,7 +2168,7 @@ mistPatch(-215,70,90,4,0x8a7a6a,0.05);
 
 // —— 鲛人之湖：环湖礁岩 + 芦苇 + 湖心祭坛水雾 + 水中鸟居 ——
 hillRing(-30,-240,132,14,9,22,0x1a2430,18);
-reeds(-30,-240,118,70);
+// reeds 芦苇尖刺已移除：保持地表整洁
 [[12,-158],[-88,-176],[34,-330],[-104,-314],[-150,-262],[92,-252]].forEach(([x,z])=>stoneLantern(x,z,0.8));
 for(let i=0;i<7;i++){
   const a = i/7*Math.PI*2;
@@ -2442,39 +2416,71 @@ scatterBits(0,190,80,110,0x2c2022,0.24,0.7);
     for(const k in groups){ groups[k].inst.count=groups[k].list.length; groups[k].inst.instanceMatrix.needsUpdate=true; groups[k].inst.frustumCulled=false; groups[k].inst.receiveShadow=true; scene.add(groups[k].inst); }
   })();
 
-  // 3b) 中景小树：树干 + 球状树冠，3~6 米高，撑起中景纵深（竹林/湖畔更密）
+  // 3b) 成片树林：参天松树（多层锥冠）+ 阔叶巨木，密集栽植撑起中景纵深
   (function trees(){
-    const N=280;
-    const trunkGeo=new THREE.CylinderGeometry(0.22,0.42,3.2,5);
-    const crownGeo=new THREE.IcosahedronGeometry(1,0);
-    const trunkMat=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:1,flatShading:true});
-    const crownColors={grass:0x4d6338, dry:0x7a6a44, wet:0x3c604e, bamboo:0x405c34};
-    const crowns={};
-    for(const k in crownColors) crowns[k]={list:[],inst:new THREE.InstancedMesh(crownGeo,new THREE.MeshStandardMaterial({color:new THREE.Color(crownColors[k]).multiplyScalar(0.86),roughness:1,flatShading:true}),N)};
+    const N=900;
+    // 粗壮树干（高 8*s）；松树用 4 层锥冠叠成挺拔杉松塔形
+    const trunkGeo=new THREE.CylinderGeometry(0.42,0.85,8,7);
+    const pineGeo=new THREE.ConeGeometry(1,2,9);
+    const broadGeo=new THREE.IcosahedronGeometry(1,1);
+    const trunkMat=new THREE.MeshStandardMaterial({color:0x3a2d22,roughness:1,flatShading:true});
+    const pineColors={grass:0x34502f, dry:0x565a34, wet:0x2c4c40, bamboo:0x2e4a2b};
+    const broadColors={grass:0x44663a, dry:0x6b623c, wet:0x3a6050, bamboo:0x3c5c34};
+    const pines={}, broads={};
+    for(const k in pineColors){
+      pines[k]={list:[],inst:new THREE.InstancedMesh(pineGeo,new THREE.MeshStandardMaterial({color:new THREE.Color(pineColors[k]).multiplyScalar(0.95),roughness:1,flatShading:true}),N*4)};
+      broads[k]={list:[],inst:new THREE.InstancedMesh(broadGeo,new THREE.MeshStandardMaterial({color:new THREE.Color(broadColors[k]).multiplyScalar(0.95),roughness:1,flatShading:true}),N*2)};
+    }
     const trunkInst=new THREE.InstancedMesh(trunkGeo,trunkMat,N);
     const trunkList=[];
     const d=new THREE.Object3D();
     let placed=0,tries=0;
-    const clusters=[]; for(let i=0;i<70;i++) clusters.push([(Math.random()-0.5)*700,(Math.random()-0.5)*700,20+Math.random()*45]);
-    while(placed<N && tries<N*50){
+    // 林簇心：成片分布，形成连绵林带而非均匀撒点
+    const clusters=[]; for(let i=0;i<130;i++) clusters.push([(Math.random()-0.5)*700,(Math.random()-0.5)*700,18+Math.random()*34]);
+    // 近景林带：出生广场外围一圈特意密植，保证开局第一眼就能看见成片参天大树
+    for(let i=0;i<30;i++){
+      const a=i/30*Math.PI*2 + (Math.random()-0.5)*0.3;
+      const rr=92+Math.random()*66;
+      clusters.push([Math.cos(a)*rr, Math.sin(a)*rr, 14+Math.random()*18]);
+    }
+    while(placed<N && tries<N*70){
       tries++;
       const cl=clusters[Math.floor(Math.random()*clusters.length)];
       const x=cl[0]+(Math.random()-0.5)*cl[2], z=cl[1]+(Math.random()-0.5)*cl[2];
-      if(!freeSpot(x,z,14)) continue;
-      const k=groundKind(x,z), s=0.85+Math.random()*0.9, h=3.2*s;
-      // 树干
-      d.position.set(x,h*0.5,z); d.rotation.set(0,Math.random()*6.28,0);
-      d.scale.set(s,s,s); d.updateMatrix(); trunkInst.setMatrixAt(trunkList.length,d.matrix); trunkList.push(1);
-      // 树冠（两层错落的球）
-      d.position.set(x,h*0.92,z); d.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
-      d.scale.set(s*1.9,s*1.4,s*1.9); d.updateMatrix(); crowns[k].inst.setMatrixAt(crowns[k].list.length,d.matrix);
-      d.position.set(x+(Math.random()-0.5)*s*1.2,h*1.22,z+(Math.random()-0.5)*s*1.2);
-      d.scale.set(s*1.3,s*1.0,s*1.3); d.updateMatrix(); crowns[k].inst.setMatrixAt(crowns[k].list.length+1,d.matrix);
-      crowns[k].list.push(1,1);
+      if(Math.hypot(x,z)<64) continue;            // 别贴着出生广场
+      if(roadNearest(x,z)[2] < 17) continue;      // 大树离路面更远，避免遮路/穿模
+      let onHill=false;
+      for(const h of HILLS){ if(Math.hypot(x-h.x,z-h.z)<h.r*1.05){ onHill=true; break; } }
+      if(onHill) continue;
+      const k=groundKind(x,z), s=1.35+Math.random()*1.05, H=12*s;   // 树高 ~20~36，是角色的 6~10 倍，更挺拔参天
+      const isPine = Math.random()<0.68;
+      // 树干：中心在 H/2，粗度随 s
+      d.position.set(x,H*0.5,z); d.rotation.set(0,Math.random()*6.28,0);
+      d.scale.set(s,H/8,s); d.updateMatrix(); trunkInst.setMatrixAt(trunkList.length,d.matrix); trunkList.push(1);
+      if(isPine){
+        // 松冠：四层锥体自下而上收窄，轮廓挺拔如杉
+        for(let t=0;t<4;t++){
+          const tw=s*(2.35-t*0.42);
+          d.position.set(x,H*0.55+t*1.8*s,z);
+          d.rotation.set(0,Math.random()*6.28,0);
+          d.scale.set(tw, s*1.7, tw);
+          d.updateMatrix(); pines[k].inst.setMatrixAt(pines[k].list.length,d.matrix); pines[k].list.push(1);
+        }
+      } else {
+        // 阔叶冠：两层错落的球冠，横向铺开
+        d.position.set(x,H*0.78,z); d.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+        d.scale.set(s*2.3,s*2.0,s*2.3); d.updateMatrix(); broads[k].inst.setMatrixAt(broads[k].list.length,d.matrix); broads[k].list.push(1);
+        d.position.set(x+(Math.random()-0.5)*s*1.4,H*1.0,z+(Math.random()-0.5)*s*1.4);
+        d.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+        d.scale.set(s*1.7,s*1.5,s*1.7); d.updateMatrix(); broads[k].inst.setMatrixAt(broads[k].list.length,d.matrix); broads[k].list.push(1);
+      }
       placed++;
     }
     trunkInst.count=trunkList.length; trunkInst.instanceMatrix.needsUpdate=true; trunkInst.frustumCulled=false; trunkInst.castShadow=true; scene.add(trunkInst);
-    for(const k in crowns){ crowns[k].inst.count=crowns[k].list.length; crowns[k].inst.instanceMatrix.needsUpdate=true; crowns[k].inst.frustumCulled=false; crowns[k].inst.castShadow=true; scene.add(crowns[k].inst); }
+    for(const k in pineColors){
+      pines[k].inst.count=pines[k].list.length; pines[k].inst.instanceMatrix.needsUpdate=true; pines[k].inst.frustumCulled=false; pines[k].inst.castShadow=true; scene.add(pines[k].inst);
+      broads[k].inst.count=broads[k].list.length; broads[k].inst.instanceMatrix.needsUpdate=true; broads[k].inst.frustumCulled=false; broads[k].inst.castShadow=true; scene.add(broads[k].inst);
+    }
   })();
 
   // 4) 高台错落：在空旷区域补几组金字塔台地，制造可站立的高低层次
@@ -2918,7 +2924,7 @@ const REGIONS = [
 // ============ 大整改 · 讨伐地区妖神 ============
 const HUNTS = [
   {region:'北之雪岭', name:'雪妖祟「白骸」', style:'multi',   hp:850,  color:0xc8d8e8, scale:4.5, dmg:18, pos:[-80,-450],  skills:['melee','rock3','ring','charge']},
-  {region:'南之炎洲', name:'炎妖祟「焦热」',   style:'eyes',   hp:1000, color:0xd05020, scale:4.7, dmg:21, pos:[450,60],    skills:['melee','proj8','ring','charge']},
+  {region:'南之炎洲', name:'炎妖祟「焦热」',   style:'eyes',   hp:1000, color:0x6a2a1e, scale:4.7, dmg:21, pos:[450,60],    skills:['melee','proj8','ring','charge']},
   {region:'东之雾海', name:'海妖祟「沧溟」',   style:'umibozu',hp:1150, color:0x2a6088, scale:5.0, dmg:24, pos:[-450,320],  skills:['melee','proj8','ring','summon']}
 ];
 function spawnHuntBoss(h){
@@ -2944,7 +2950,7 @@ function spawnHuntBoss(h){
 
 // ============ BOSS 与剧情（原创：祟祸七夜） ============
 const BOSSES = [
-  { name:'祟母「墟婆」', style:'ape', hp:240, color:0xa05a20, scale:2.9,
+  { name:'祟母「墟婆」', style:'ape', hp:240, color:0x6b5038, scale:2.9,
     skills:['melee','rock3','ring'],
     intro:[
       {who:'旁白', text:'村子空了。田里没有人，井里没有人，只有屋檐下晾着的童衣，在风里一下一下地晃。'},
@@ -3036,7 +3042,7 @@ const BOSSES = [
       {who:'阿萤', text:'忘掉！现在立刻忘掉！'}],
     reward:'ears' },
 
-  { name:'锁鬼', style:'horn', hp:980, color:0x7a3020, scale:4.1,
+  { name:'锁鬼', style:'horn', hp:980, color:0x3a3038, scale:4.1,
     skills:['melee','charge','rock3','ring'],
     intro:[
       {who:'旁白', text:'瀑布千年不歇。水声之下，有铁链拖动的声音。'},
@@ -3054,7 +3060,7 @@ const BOSSES = [
       {who:'弦叟', text:'阿弥陀佛。会痛了，才是活人。前面的城，去吧。'}],
     reward:'heart' },
 
-  { name:'祟王「无貌」', style:'shogun', hp:1400, color:0x8a1a2a, scale:4.4,
+  { name:'祟王「无貌」', style:'shogun', hp:1400, color:0x2a1c30, scale:4.4,
     skills:['melee','proj8','charge','ring','summon'],
     intro:[
       {who:'旁白', text:'城门前，百姓跪了一地；城楼上，宗幻按刀而立；城门里，最后一柱大祟在等。'},
@@ -3201,7 +3207,11 @@ let AC=null, master=null, noiseBuf=null, muted=false;
 function initAudio(){
   if(AC) return;
   AC = new (window.AudioContext||window.webkitAudioContext)();
-  master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = 0.9;
+  // 总线压缩器：多层打击叠加时防止爆音，同时抬响整体力度
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.value=-14; comp.knee.value=8; comp.ratio.value=5; comp.attack.value=0.002; comp.release.value=0.16;
+  master.connect(comp); comp.connect(AC.destination);
   // 噪声缓冲（太鼓用）
   noiseBuf = AC.createBuffer(1, AC.sampleRate*0.5, AC.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -3368,44 +3378,60 @@ function fleshHitSfx(v, t0){
   if(!AC) return;
   const t = t0 || AC.currentTime;
   const V = v||1;
-  // 1) 主体：低通噪声瞬态——刀刃切入的闷「噗」
-  const src=AC.createBufferSource(); src.buffer=noiseBuf;
-  const lp=AC.createBiquadFilter(); lp.type='lowpass';
-  lp.frequency.setValueAtTime(1100, t);
-  lp.frequency.exponentialRampToValueAtTime(180, t+0.11);
-  lp.Q.value=0.9;
-  const g=AC.createGain();
-  g.gain.setValueAtTime(0.001, t);
-  g.gain.linearRampToValueAtTime(0.34*V, t+0.006);
-  g.gain.exponentialRampToValueAtTime(0.001, t+0.16);
-  src.connect(lp); lp.connect(g); g.connect(master);
-  src.start(t); src.stop(t+0.18);
-  // 2) 湿润撕裂：带通噪声短促扫频（纤维撕裂感）
-  const src2=AC.createBufferSource(); src2.buffer=noiseBuf;
-  const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=2.2;
-  bp.frequency.setValueAtTime(760, t+0.008);
-  bp.frequency.exponentialRampToValueAtTime(300, t+0.09);
+  // 1) 金属铿锵「锵」：高通噪声极短瞬态，锐利的刀刃入肉头
+  const s1=AC.createBufferSource(); s1.buffer=noiseBuf;
+  const hp=AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=2600; hp.Q.value=0.8;
+  const g1=AC.createGain();
+  g1.gain.setValueAtTime(0.001, t);
+  g1.gain.linearRampToValueAtTime(0.27*V, t+0.003);
+  g1.gain.exponentialRampToValueAtTime(0.001, t+0.055);
+  s1.connect(hp); hp.connect(g1); g1.connect(master);
+  s1.start(t); s1.stop(t+0.07);
+  // 2) 肉感主体：带通噪声扫频，厚实撕裂冲击
+  const s2=AC.createBufferSource(); s2.buffer=noiseBuf;
+  const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.1;
+  bp.frequency.setValueAtTime(1900, t);
+  bp.frequency.exponentialRampToValueAtTime(320, t+0.13);
   const g2=AC.createGain();
-  g2.gain.setValueAtTime(0.001, t+0.006);
-  g2.gain.linearRampToValueAtTime(0.16*V, t+0.014);
-  g2.gain.exponentialRampToValueAtTime(0.001, t+0.12);
-  src2.connect(bp); bp.connect(g2); g2.connect(master);
-  src2.start(t+0.006); src2.stop(t+0.13);
-  // 3) 骨骼钝击：极低频正弦下坠（分量感）
+  g2.gain.setValueAtTime(0.001, t);
+  g2.gain.linearRampToValueAtTime(0.44*V, t+0.006);
+  g2.gain.exponentialRampToValueAtTime(0.001, t+0.17);
+  s2.connect(bp); bp.connect(g2); g2.connect(master);
+  s2.start(t); s2.stop(t+0.19);
+  // 3) 低频冲击「咚」：下坠正弦，分量与力量
   const o=AC.createOscillator(), og=AC.createGain();
-  o.type='sine'; o.frequency.setValueAtTime(150, t);
-  o.frequency.exponentialRampToValueAtTime(58, t+0.09);
-  og.gain.setValueAtTime(0.22*V, t);
-  og.gain.exponentialRampToValueAtTime(0.001, t+0.13);
+  o.type='sine';
+  o.frequency.setValueAtTime(175, t);
+  o.frequency.exponentialRampToValueAtTime(42, t+0.15);
+  og.gain.setValueAtTime(0.001, t);
+  og.gain.linearRampToValueAtTime(0.4*V, t+0.005);
+  og.gain.exponentialRampToValueAtTime(0.001, t+0.2);
   o.connect(og); og.connect(master);
-  o.start(t); o.stop(t+0.14);
+  o.start(t); o.stop(t+0.22);
+  // 4) 厚度尾：低通噪声短尾，增加肉感余韵
+  const s3=AC.createBufferSource(); s3.buffer=noiseBuf;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass';
+  lp.frequency.setValueAtTime(900, t);
+  lp.frequency.exponentialRampToValueAtTime(220, t+0.16);
+  const g3=AC.createGain();
+  g3.gain.setValueAtTime(0.001, t+0.01);
+  g3.gain.linearRampToValueAtTime(0.2*V, t+0.02);
+  g3.gain.exponentialRampToValueAtTime(0.001, t+0.18);
+  s3.connect(lp); lp.connect(g3); g3.connect(master);
+  s3.start(t+0.01); s3.stop(t+0.2);
 }
 // 兼容旧调用名
 const clangSfx = fleshHitSfx;
 const SFX = {
   // 挥刀破空：噪声扫频 + 高频「镪」头
   slash:(c)=>{ if(!AC) return;
-    whooshSfx(0.17+(c||0)*0.02, true);
+    whooshSfx(0.2+(c||0)*0.025, true);
+    // 出鞘锐响：高频短促金属头，让挥刀更利落带劲
+    const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(), hp=AC.createBiquadFilter();
+    o.type='sawtooth'; o.frequency.setValueAtTime(2600,t); o.frequency.exponentialRampToValueAtTime(700,t+0.07);
+    hp.type='highpass'; hp.frequency.value=1200;
+    g.gain.setValueAtTime(0.055,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+    o.connect(hp); hp.connect(g); g.connect(master); o.start(t); o.stop(t+0.09);
   },
   // 命中：铿锵 + 低频钝击（骨肉感）
   hit:(v)=>{ if(!AC) return;
@@ -3670,14 +3696,6 @@ function updateHUD(){
     $('objective').textContent=q.text;
     $('compass').textContent='➤'; $('compass').style.color='#ff5030';
   }
-  $('org-eye').className='organ'+(G.hasEye?' got':''); $('org-eye').textContent=G.hasEye?'右眼 ✓':'右眼 ✕';
-  $('org-arm').className='organ'+(G.hasArm?' got':''); $('org-arm').textContent=G.hasArm?'左腕 ✓':'左腕 ✕';
-  $('org-blade').className='organ'+(G.hasBlade?' got':''); $('org-blade').textContent=G.hasBlade?'妖刀 ✓':'妖刀 ✕';
-  $('org-skin').className='organ'+(G.hasSkin?' got':''); $('org-skin').textContent=G.hasSkin?'皮肤 ✓':'皮肤 ✕';
-  $('org-legs').className='organ'+(G.hasLegs?' got':''); $('org-legs').textContent=G.hasLegs?'双腿 ✓':'双腿 ✕';
-  $('org-ears').className='organ'+(G.hasEars?' got':''); $('org-ears').textContent=G.hasEars?'双耳 ✓':'双耳 ✕';
-  $('org-heart').className='organ'+(G.hasHeart?' got':''); $('org-heart').textContent=G.hasHeart?'心脏 ✓':'心脏 ✕';
-  $('org-face').className='organ'+(G.hasFace?' got':''); $('org-face').textContent=G.hasFace?'面容 ✓':'面容 ✕';
 }
 // 目标距离指示
 let navAcc = 0;
@@ -3893,8 +3911,8 @@ function makeDemon(scale, color, style){
     sp.rotation.x = -0.65; sp.castShadow = true; g.add(sp);
   }
   // 妖瞳红光：双眼透出血色妖光（所有妖魔，夜里格外瘆人）
-  const eyeGlowM = new THREE.SpriteMaterial({map:TEX_GLOW, color:0xff2a18,
-    transparent:true, opacity:0.42, blending:THREE.AdditiveBlending, depthWrite:false});
+  const eyeGlowM = new THREE.SpriteMaterial({map:TEX_GLOW, color:0x8a6ad0,
+    transparent:true, opacity:0.4, blending:THREE.AdditiveBlending, depthWrite:false});
   [-0.17, 0.17].forEach(dx=>{
     const eg = new THREE.Sprite(eyeGlowM);
     eg.position.set(dx, 2.6, 0.55); eg.scale.set(0.85, 0.6, 1); g.add(eg);
@@ -4279,12 +4297,12 @@ const _MB = {
 };
 function mobMats(color){
   return {
-    skin: new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(0.52), gradientMap:TOON_RAMP, flatShading:true}),
-    dark: toonMat(0x100b0e,{flatShading:true}),
-    bone: toonMat(0x8f8677,{flatShading:true}),
-    eye:  new THREE.MeshBasicMaterial({color:0xff2a10}),
-    flesh: toonMat(0x5a0e14,{flatShading:true}),   // 血肉/口腔暗红
-    crack: toonMat(0x1a0808,{flatShading:true}),   // 狰狞裂纹
+    skin: new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(1.0), gradientMap:TOON_RAMP, flatShading:true}),
+    dark: toonMat(0x14121a,{flatShading:true}),
+    bone: toonMat(0xb8ad98,{flatShading:true}),
+    eye:  new THREE.MeshBasicMaterial({color:0xffc040}),   // 琥珀妖眼，不再是刺眼血红
+    flesh: toonMat(0x4a1418,{flatShading:true}),
+    crack: toonMat(0x0e0a0c,{flatShading:true}),
   };
 }
 function mobFinish(g, scale, skinMat, arms, head, body){
@@ -4295,10 +4313,11 @@ function mobFinish(g, scale, skinMat, arms, head, body){
   g.scale.setScalar(scale);
   g.userData.marker = marker; g.userData.arms = arms; g.userData.head = head;
   g.userData.rig = {arms, head, body}; g.userData.bodyMat = skinMat; g.userData.baseScale = scale;
-  const eg = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0x1c0812,transparent:true,opacity:0.34,depthWrite:false}));
+  const eg = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0x2a1840,transparent:true,opacity:0.34,depthWrite:false}));
   eg.position.y=0.1; eg.scale.set(2.6,0.8,1); g.add(eg);
   scene.add(g); return g;
 }
+
 // —— 人形·刀鬼：披甲武士，头戴鬼面与双角，持长短双刃，肩甲层叠 ——
 function makeHumanoid(scale, color){
   const g=new THREE.Group(), M=mobMats(color);
@@ -4323,7 +4342,7 @@ function makeHumanoid(scale, color){
   [-1,1].forEach(s=>{
     const horn=new THREE.Mesh(_MB.spike,M.bone); horn.position.set(s*0.3,0.4,0); horn.rotation.z=-s*0.5; horn.scale.set(1,1.4,1); hd.add(horn);
     const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.15,0.07,0.48); eye.scale.set(1,0.7,0.6); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff1408,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
     eg.position.copy(eye.position); eg.scale.setScalar(0.7); hd.add(eg);
   });
   for(let k=-1;k<=1;k++){ const f=new THREE.Mesh(_MB.fang,M.bone); f.position.set(k*0.13,-0.22,0.5); f.rotation.x=0.25; hd.add(f); }
@@ -4374,7 +4393,7 @@ function makeBeast(scale, color){
   [-1,1].forEach(s=>{
     const ear=new THREE.Mesh(_MB.spike,M.skin); ear.position.set(s*0.34,0.46,-0.06); ear.rotation.z=-s*0.3; ear.scale.set(0.8,1.1,0.6); hd.add(ear);
     const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.24,0.13,0.42); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff1408,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
     eg.position.copy(eye.position); eg.scale.setScalar(0.72); hd.add(eg);
     const fang=new THREE.Mesh(_MB.fang,M.bone); fang.position.set(s*0.16,-0.34,0.72); fang.rotation.x=Math.PI*0.86; hd.add(fang);
   });
@@ -4418,7 +4437,7 @@ function makeInsect(scale, color){
   const skull=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42,1),shell); hd.add(skull);
   [-1,1].forEach(s=>{
     const eye=new THREE.Mesh(_MB.eyeL,M.eye); eye.position.set(s*0.26,0.12,0.24); eye.scale.set(1,0.9,0.7); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xff1408,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
     eg.position.copy(eye.position); eg.scale.setScalar(0.85); hd.add(eg);
     // 大颚
     const mand=new THREE.Mesh(_MB.fang,M.bone); mand.position.set(s*0.2,-0.2,0.46); mand.rotation.x=Math.PI*0.7; mand.rotation.z=s*0.35; mand.scale.set(1.4,1.6,1); hd.add(mand);
@@ -4445,60 +4464,52 @@ function makeInsect(scale, color){
   }
   return mobFinish(g,scale,M.skin,arms,hd,body);
 }
-// 狰狁化：给三类怪物补血盆大口、密布獠牙、狰狞裂纹与血纹，去除可爱感
+// 狰狞化：细长裂口 + 分层獠牙 + 骨面裂纹，克制而阴森（去掉滑稽的血盆大口）
 function addGrimDetail(g, kind){
-  const M = { flesh: toonMat(0x5a0e14,{flatShading:true}), crack: toonMat(0x140608,{flatShading:true}), bone: toonMat(0x9a8f7c,{flatShading:true}) };
-  // 头部：血盆大口（黑红口腔 + 上下交错獠牙）
+  const M = { flesh: toonMat(0x3a0e10,{flatShading:true}), crack: toonMat(0x0e0a0c,{flatShading:true}), bone: toonMat(0xb8ad98,{flatShading:true}) };
   const hd = g.userData.head;
   if(hd){
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.26,12,8), M.flesh);
-    mouth.scale.set(1.25,0.55,0.35);
-    if(kind==='beast')      mouth.position.set(0,-0.3,0.82);
-    else if(kind==='insect') mouth.position.set(0,-0.3,0.5);
-    else                    mouth.position.set(0,-0.3,0.5);
-    hd.add(mouth);
-    for(let i=0;i<6;i++){
-      const t=(i/5-0.5);
-      const f=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.2,5), M.bone);
-      f.position.set(t*0.42, -0.24 + (i%2)*0.08, mouth.position.z+0.12);
-      f.rotation.x = i%2 ? Math.PI : 0;
-      hd.add(f);
+    // 细长横向裂口：阴森的"一线天"嘴，而非圆球大口
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.055,0.05), M.crack);
+    const ez = kind==='beast'?0.86:kind==='insect'?0.52:0.52;
+    mouth.position.set(0,-0.24,ez); hd.add(mouth);
+    // 上下交错的细獠牙
+    for(let i=0;i<4;i++){
+      const t=(i/3-0.5)*0.28;
+      const f=new THREE.Mesh(new THREE.ConeGeometry(0.028,0.13,4), M.bone);
+      f.position.set(t,-0.22+(i%2)*0.06, ez+0.02);
+      f.rotation.x = i%2 ? Math.PI : 0; hd.add(f);
     }
-    // 眼窝：黑底衬托红瞳，更显凶狠
+    // 眉骨压低：凶狠的阴影
     [-1,1].forEach(s=>{
-      const socket=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8), M.crack);
-      socket.scale.set(1.15,0.9,0.5);
-      const ez = kind==='beast'?0.4:kind==='insect'?0.24:0.46;
-      socket.position.set(s*(kind==='beast'?0.24:kind==='insect'?0.26:0.15), kind==='beast'?0.13:0.07, ez-0.04);
-      hd.add(socket);
+      const brow=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.08), M.crack);
+      brow.position.set(s*0.16,0.17,ez-0.04); brow.rotation.z=s*0.22; hd.add(brow);
     });
   }
-  // 躯干：狰狞血纹裂纹（斜向暗红条）
+  // 躯干：骨面裂纹（暗色细条）
   const body = g.userData.rig && g.userData.rig.body;
   if(body){
-    for(let i=0;i<5;i++){
-      const cr=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5+Math.random()*0.35,0.06), i%2?M.flesh:M.crack);
+    for(let i=0;i<4;i++){
+      const cr=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.4+Math.random()*0.3,0.045), i%2?M.flesh:M.crack);
       const s=i%2?1:-1;
-      cr.position.set(s*(0.3+Math.random()*0.22), 1.2+Math.random()*0.9, 0.5);
+      cr.position.set(s*(0.28+Math.random()*0.2), 1.25+Math.random()*0.8, 0.48);
       cr.rotation.z=s*(0.4+Math.random()*0.4);
       g.add(cr);
     }
   }
 }
-// 通用「妖祟威压」：煞气环 + 猩红妖火 + 暗雾，让妖魔逼近时压迫感十足
+// 通用「妖祟威压」：暗紫煞气环 + 幽蓝妖火 + 暗雾（冷色调，不再猩红滑稽）
 function addMobAura(g){
-  // 脚下暗红煞气环（向外扩散的怨气）
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.4, 24),
-    new THREE.MeshBasicMaterial({color:0x8a0e18, transparent:true, opacity:0.34,
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.3, 24),
+    new THREE.MeshBasicMaterial({color:0x2a1840, transparent:true, opacity:0.36,
       blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2; ring.position.y=0.06; g.add(ring);
   g.userData.auraRing=ring;
-  // 环绕猩红妖火（3 点飘浮火光）
   const fires=[];
   for(let i=0;i<3;i++){
-    const f=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW, color:0xff3018,
-      transparent:true, opacity:0.5, blending:THREE.AdditiveBlending, depthWrite:false}));
-    f.scale.setScalar(0.7); f.userData.a=i/3*Math.PI*2;
+    const f=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW, color:0x5a9ad0,
+      transparent:true, opacity:0.42, blending:THREE.AdditiveBlending, depthWrite:false}));
+    f.scale.setScalar(0.6); f.userData.a=i/3*Math.PI*2;
     f.position.set(Math.cos(f.userData.a)*1.2, 0.9+Math.random()*0.8, Math.sin(f.userData.a)*1.2);
     g.add(f); fires.push(f);
   }
@@ -4521,10 +4532,10 @@ function spawnDemon(){
   const _spc = resolveCollide(x, z, 1.4); x = _spc[0]; z = _spc[1];
   const elite = Math.random() < 0.10;
   const scale = (1.35+Math.random()*0.6) * (elite?1.9:1);
-  const colors = [0x4a0a06, 0x2a0804, 0x28103a, 0x0c2c24, 0x181820];
+  const colors = [0x3a454d, 0x243040, 0x33303c, 0x1e342c, 0x24242a];
   const kinds = ['humanoid','beast','insect'];
   const kind = kinds[Math.floor(Math.random()*kinds.length)];
-  const mobColor = [0x3a0a08,0x101c2e,0x241032,0x2a1e08,0x101e16][Math.min(G.act,4)];
+  const mobColor = [0x2e3a42,0x1a2630,0x2a2c34,0x33302a,0x1e2a26][Math.min(G.act,4)];
   const g = makeMobKind(kind, scale, mobColor);
   g.position.set(x,0,z);
   const hpMul = 1 + G.act*0.55;
@@ -5119,7 +5130,7 @@ function spawnDemonAt(x,z){
   const colors = [0x4a0a06, 0x2a0804, 0x28103a, 0x0c2c24, 0x181820];
   const kinds = ['humanoid','beast','insect'];
   const kind = kinds[Math.floor(Math.random()*kinds.length)];
-  const mobColor = [0x3a0a08,0x101c2e,0x241032,0x2a1e08,0x101e16][Math.min(G.act,4)];
+  const mobColor = [0x2e3a42,0x1a2630,0x2a2c34,0x33302a,0x1e2a26][Math.min(G.act,4)];
   const g = makeMobKind(kind, scale, mobColor);
   g.position.set(x,0,z);
   const hpMul = 1 + G.act*0.55;
@@ -5459,13 +5470,13 @@ const btnAtk = $('btnAtk'), btnDash = $('btnDash'), btnJq = $('btnJq'), btnIai =
 
 if(isTouch){
   btnAtk.style.display='block';
-  btnAtk.style.right='30px'; btnAtk.style.bottom='118px';
+  btnAtk.style.right='20px'; btnAtk.style.bottom='86px';
   btnDash.style.display='block';
-  btnDash.style.right='128px'; btnDash.style.bottom='44px';
+  btnDash.style.right='116px'; btnDash.style.bottom='20px';
   btnJq.style.display='block';
-  btnJq.style.right='138px'; btnJq.style.bottom='132px';
+  btnJq.style.right='116px'; btnJq.style.bottom='188px';
   btnIai.style.display='block';
-  btnIai.style.right='222px'; btnIai.style.bottom='80px';
+  btnIai.style.right='26px'; btnIai.style.bottom='266px';
   btnUlt.style.display='block';
   $('tip').textContent = '左半屏拖动移动 · 右半屏拖动转视角 · 右下按钮攻击/技能/奥义';
   $('sk-jq-k').textContent=''; $('sk-iai-k').textContent='';
@@ -5590,6 +5601,45 @@ function playPrologue(cb){
 }
 
 // ============ 启动 ============
+// ============ ⚡ 立即入局：跳过剧情，3 秒内开打 ============
+// 面向小游戏/短视频受众：去掉 13 段序章 + 7 段对话的等待，
+// 直接给到"出生即遭遇妖祟"的爽感。剧情模式仍保留在 startbtn。
+function quickStart(){
+  initAudio();
+  applyFit();
+  G.over=false;
+  $('title').classList.add('hidden');
+  // 立即无过渡隐藏，避免 0.5s 淡出期间遮挡首屏战斗
+  $('title').style.transition='none'; $('title').style.opacity='0'; $('title').style.display='none';
+  // 直接进入可操作状态（不播序章、不播章节卡、不播对话）
+  G.started=true;
+  G.paused=false;
+  $('hud').style.display='block'; $('tip').style.display='block';
+  $('logbtn').style.display='block';
+  $('blackout').classList.remove('on');
+  $('chapcard').classList.remove('on');
+  $('dlgwrap').style.display='none'; $('taphint').style.display='none';
+  dlgLines=[]; dlgCb=null; clearInterval(dlgTypeT); dlgTypeT=null;
+  updateHUD(); updateEnergyUI(); refreshHerbs();
+  showRegion('黄泉之野', '生者与亡者之间的荒野');
+
+  // 出生点正前方（玩家面朝 Math.PI，即 -Z 方向）刷一波妖祟，开场即战
+  const fx = player.position.x, fz = player.position.z;
+  const front = [[0,-13],[-6,-19],[7,-20],[-11,-27],[10,-28]];
+  front.forEach((d, i)=>{
+    setTimeout(()=>{
+      if(G.over || !G.started) return;
+      const x = fx + d[0], z = fz + d[1];
+      const _sp = resolveCollide(x, z, 1.4);
+      spawnDemonAt(_sp[0], _sp[1]);
+    }, 260 + i*180);   // 错峰出场，避免挤成一团
+  });
+
+  // 开场叮一句，给个目标感（不阻塞操作）
+  showMsg('祟 雾 来 袭', 'J 连击 · K 剑气 · Shift 疾步', 2600);
+  try{ if(typeof SFX!=='undefined' && SFX.bell) SFX.bell(); }catch(_){}
+}
+
 function startGame(){
   initAudio();
   // 不再自动请求全屏、也不再锁定屏幕方向：
@@ -5616,6 +5666,7 @@ function startGame(){
   });
 }
 $('startbtn').onclick=startGame;
+$('quickbtn').onclick=quickStart;   // ⚡ 立即入局（主推）
 // 画质选择：精美=锁全效 / 均衡=自动适配(默认) / 极速=关后处理保帧率；localStorage 记忆
 (function(){
   const bs = document.querySelectorAll('#qsel b');
@@ -5726,7 +5777,7 @@ function animate(){
   updateWeather(rawDt, t);
   updatePetals(rawDt, t);
   if(_starMat) _starMat.opacity = (0.6 + Math.sin(t*0.65)*0.08) * (1-(G._day||0));
-  bloodLight.intensity = (0.9+Math.sin(t*0.8)*0.25) * (1-(G._day||0)*0.55);
+  // bloodLight 已移除（原逐像素点光源开销大）
 
   if(G.started && !G.paused){
     updateTint(dt);
