@@ -1401,6 +1401,7 @@ for(let ti=0; ti<MAIN_NODES.length-1; ti++){
   ROADS.push(pts);
 }
 function roadNearest(x,z){
+  return [x, z, 1e9]; // 道路已删除：避让逻辑不再绕行隐形走廊
   let bd=1e9, bx=x, bz=z;
   for(const pts of ROADS){
     for(let i=0;i<pts.length-1;i++){
@@ -1423,7 +1424,7 @@ function regPlace(g, r, apply){
 
 // ============ 摆位解算：把所有注册物推离路面/山体/彼此 ============
 function resolvePlacement(){
-  for(let it=0; it<30; it++){
+  for(let it=0; it<60; it++){
     let moved = false;
     for(const p of PLACED){
       const gx = p.g.position.x, gz = p.g.position.z;
@@ -1439,7 +1440,7 @@ function resolvePlacement(){
       for(let hi=0; hi<HILLS.length; hi++){
         const h = HILLS[hi];
         const dx = nx-h.x, dz = nz-h.z, dd = Math.hypot(dx,dz);
-        const pad = h.r + p.r + 0.6;
+        const pad = h.r + p.r + 1.8;
         if(dd < pad && dd > 1e-4){ nx = h.x + dx/dd*pad; nz = h.z + dz/dd*pad; hit = true; }
       }
       // 3) 彼此不重叠
@@ -1460,6 +1461,23 @@ function resolvePlacement(){
     }
     if(!moved) break;
   }
+  // 最终兜底：累加所有穿透山体的推离向量形成合力，一次推开，避免多山夹击来回震荡。
+  // 只处理建筑级物体(r>=2)：枯树/断柱等小装饰夹在山脚属自然景象，不做强推以免满天乱飞。
+  for(const p of PLACED){
+    if(p.r < 2) continue;
+    for(let pass=0; pass<4; pass++){
+      let fx=0, fz=0, maxPush=0;
+      for(const h of HILLS){
+        const dx=p.g.position.x-h.x, dz=p.g.position.z-h.z, dd=Math.hypot(dx,dz)||1e-4;
+        const need=h.r+p.r+2.0, over=need-dd;
+        if(over>0){ fx+=dx/dd*over; fz+=dz/dd*over; if(over>maxPush)maxPush=over; }
+      }
+      if(maxPush<=0) break;
+      const fl=Math.hypot(fx,fz)||1e-4, step=Math.min(maxPush+1.0, fl);
+      p.g.position.x+=fx/fl*step; p.g.position.z+=fz/fl*step;
+      if(p.apply) p.apply(p.g.position.x,p.g.position.z);
+    }
+  }
 }
 
 // ============ 装饰 ============
@@ -1475,7 +1493,7 @@ function torii(x,z,s){
   g.position.set(x,0,z); g.scale.setScalar(s); scene.add(g);
   const c1 = addColC(x-2.7*s, z, 0.6*s), c2 = addColC(x+2.7*s, z, 0.6*s);
   // 摆位解算后统一转向大陆中心：所有鸟居形成一致的"朝圣"朝向
-  regPlace(g, 3.3*s, (a,b)=>{
+  regPlace(g, 3.7*s, (a,b)=>{
     const rot = Math.atan2(-a, -b);
     g.rotation.y = rot;
     const tdx = 2.7*s*Math.cos(rot), tdz = -2.7*s*Math.sin(rot);
@@ -1541,8 +1559,8 @@ function rock(x,z,s,noReg){
   }
   g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
   g.position.set(x,0,z); scene.add(g);
-  const cRK = addColC(x, z, s*1.0);
-  if(!noReg) regPlace(g, s*1.0, (a,b)=>{ cRK.x=a; cRK.z=b; });
+  const cRK = addColC(x, z, s*1.45);
+  if(!noReg) regPlace(g, s*1.45, (a,b)=>{ cRK.x=a; cRK.z=b; });
 }
 // 连绵岩脉：沿折线密集铺设层叠岩 + 底部连绵岩脊基座，主动避路避坛（免摆位注册，保持连绵）
 function rockRidge(pts, s, gap){
@@ -1563,13 +1581,13 @@ function rockRidge(pts, s, gap){
         const base = new THREE.Mesh(new THREE.DodecahedronGeometry(s*(1.4+Math.random()*0.5),0),
           Math.random()<0.5?_ROCK_M:_ROCK_D);
         base.position.set(nx+px*(Math.random()-0.5)*s, s*0.32, nz+pz*(Math.random()-0.5)*s);
-        base.scale.set(1.25, 0.95, 1.15); base.rotation.set((Math.random()-0.5)*0.2,Math.random()*3,(Math.random()-0.5)*0.2);
+        base.scale.set(1.05, 0.75, 1.0); base.rotation.set((Math.random()-0.5)*0.2,Math.random()*3,(Math.random()-0.5)*0.2);
         base.castShadow=true; base.receiveShadow=true; scene.add(base);
         addColC(nx, nz, s*1.1);
       }
       rock(nx,nz,s*(0.8+Math.random()*0.55), true);   // 免注册，保持密集连绵
       // 岩脉占地登记为避让体：房屋/摆件会被 resolvePlacement 推离岩脊，杜绝穿模
-      HILLS.push({x:nx, z:nz, r: s*1.15});
+      HILLS.push({x:nx, z:nz, r: s*1.5});
     }
   }
 }
@@ -1675,6 +1693,7 @@ function castle(x,z){
   addColS(x-21,z-17, x-21,z+17, 1.0);
   addColS(x+21,z-17, x+21,z+17, 1.0);
   addColS(x-21,z+17, x+21,z+17, 1.0);
+  HILLS.push({x, z, r: 27}); // 城基本体固定，房屋/岩石/树绕开
 }
 
 // 黄泉之野（大陆中心）
@@ -1707,6 +1726,7 @@ for(let i=0;i<7;i++){
 }
 tower.position.set(255,0,-244); scene.add(tower);
 addColC(255,-244,27.4);          // 塔基石台整体阻挡（顶面 2.6m 高，平地玩法上不可登，直接围死）
+HILLS.push({x:255, z:-244, r:29}); // 塔身固定，房屋/岩石绕开
 const towerFire = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW, color:0xff5020, transparent:true, opacity:0.68, blending:THREE.AdditiveBlending, depthWrite:false}));
 towerFire.position.set(255, 54, -244); towerFire.scale.set(24,24,1); scene.add(towerFire);
 
@@ -1817,7 +1837,7 @@ function hill(x,z,r,h,c){
   }
   addColC(x, z, r*0.82);          // 山体也是实心的，不再走进山里
   // 登记占地供建筑避让：半径要覆盖层叠岩盘（最外约 r*1.1），否则房屋会嵌进岩盘穿模
-  HILLS.push({x, z, r: r*1.08});
+  HILLS.push({x, z, r: r*1.22});
 }
 const _TERRAIN_AVOID = [[-215,70],[-30,-240],[200,95],[255,-205],[-250,-160],[85,245],[0,150]];
 function terrainClear(x,z,pad){
@@ -1979,102 +1999,7 @@ function bloodPool(x,z,r){
 }
 
 
-// —— 路网：从黄泉之野蜿蜒通往七处禁地 ——
-// 用 Catmull-Rom 样条把控制点重采样成连续三角带（ribbon），边缘是一条顺滑曲线，
-// 不再用一段段盒子拼接（那样拐角会有硬折角和接缝）。路在祭坛/湖面/水潭前截断。
-(function buildRoads(){
-  // 路面纹理：512² 高精度宣纸底 + 淡墨斑驳 + 横向石板缝（不再低分辨率发糊）
-  const rc = document.createElement('canvas'); rc.width = 512; rc.height = 512;
-  const rg = rc.getContext('2d');
-  rg.fillStyle = '#3a3028'; rg.fillRect(0,0,512,512);
-  for(let i=0;i<900;i++){
-    rg.globalAlpha = 0.04+Math.random()*0.10;
-    rg.fillStyle = Math.random()<0.5 ? '#241c16' : '#514438';
-    const r = 8+Math.random()*64;
-    rg.beginPath(); rg.arc(Math.random()*512, Math.random()*512, r, 0, Math.PI*2); rg.fill();
-  }
-  rg.globalAlpha = 1;
-  // 横向石板缝（沿路每隔一段一条，暗示石板路）
-  rg.strokeStyle = 'rgba(16,12,9,0.28)'; rg.lineWidth = 4;
-  for(const y of [72, 248, 424]){ rg.beginPath(); rg.moveTo(0,y); rg.lineTo(512,y); rg.stroke(); }
-  // 细腻宣纸纤维
-  for(let i=0;i<3200;i++){
-    rg.fillStyle='rgba(210,196,168,0.08)';
-    rg.fillRect(Math.random()*512|0, Math.random()*512|0, 2+Math.random()*3, 1);
-  }
-  const roadTex = new THREE.CanvasTexture(rc);
-  roadTex.encoding = THREE.sRGBEncoding;
-  roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
-  roadTex.anisotropy = 8;
-  roadTex.minFilter = THREE.LinearMipmapLinearFilter;
-  roadTex.magFilter = THREE.LinearFilter;
-  const mat = new THREE.MeshStandardMaterial({color:0xa89880, map:roadTex, roughness:1, side:THREE.DoubleSide});
-  // 递进主链：仅在最后一段（黑曜城）终点收脚；中间节点让路继续贯通，不再逐段截断
-  const stopOf = (ti) => (ti===ROADS.length-1) ? 15 : 0.5;
-  const SUB = 12;                       // 每两个控制点间再细分的段数（16 控制点 → ~180 采样）
-  const halfW = 4.55;                   // 路面半宽（原盒子宽 8.5~9.8，取中间）
-  const positions = [], uvs = [], indices = [];
-  let distAcc = 0;
-  for(let ti=0; ti<ROADS.length; ti++){
-    const pts = ROADS[ti];
-    const ex = MAIN_NODES[ti+1][0], ez = MAIN_NODES[ti+1][1], st = stopOf(ti);
-    const curve = new THREE.CatmullRomCurve3(
-      pts.map(p=>new THREE.Vector3(p[0], 0, p[1])), false, 'catmullrom', 0.5);
-    const n = (pts.length-1)*SUB;
-    let prev = null;
-    for(let i=0; i<=n; i++){
-      const t = i/n;
-      const p = curve.getPoint(t);
-      const tan = curve.getTangent(t);
-      // 仅最后一段靠近黑曜城时收脚；中间节点路继续贯通
-      if(st > 1 && Math.hypot(p.x-ex, p.z-ez) < st){ prev = null; continue; }
-      const dx = tan.x, dz = tan.z, dl = Math.hypot(dx,dz)||1;
-      const nx = -dz/dl, nz = dx/dl;         // 路面横向（左→右）
-      const w = halfW + Math.sin(t*9)*0.55;  // 轻微宽窄起伏，像天然土路
-      if(prev){ distAcc += Math.hypot(p.x-prev.x, p.z-prev.z); }
-      // 两侧顶点
-      positions.push(p.x+nx*w, 0.052, p.z+nz*w);
-      positions.push(p.x-nx*w, 0.052, p.z-nz*w);
-      uvs.push(0, distAcc*0.06, 1, distAcc*0.06);
-      if(prev){
-        const c = positions.length/3 - 2;   // 当前左
-        const d = c+1;                       // 当前右
-        const a = c-2;                       // 上一对左
-        const b = c-1;                       // 上一对右
-        indices.push(a,b,c, b,d,c);
-      }
-      prev = p;
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const road = new THREE.Mesh(geo, mat);
-  road.frustumCulled = false;
-  road.receiveShadow = true;
-  scene.add(road);
-})();
-
-// —— 官道石灯：沿每条官道近段对称立灯，形成整齐的引导动线（大牌质感细节） ——
-  (function roadLanterns(){
-    for(let ti=0; ti<ROADS.length; ti++){
-      const pts = ROADS[ti];
-      const ex = MAIN_NODES[ti+1][0], ez = MAIN_NODES[ti+1][1];
-      for(let i=0; i<ROAD_SEGS-2; i+=3){
-        const ax=pts[i][0], az=pts[i][1], bx=pts[i+1][0], bz=pts[i+1][1];
-        const mx=(ax+bx)/2, mz=(az+bz)/2;
-        // 靠近节点祭坛就不再立灯，避免挡住据点
-        if(Math.hypot(mx-ex, mz-ez) < 34) continue;
-        const dx=bx-ax, dz=bz-az, dl=Math.hypot(dx,dz)||1;
-        const px=-dz/dl, pz=dx/dl;   // 垂线方向
-        stoneLantern(mx+px*7.6, mz+pz*7.6, 0.72);
-        stoneLantern(mx-px*7.6, mz-pz*7.6, 0.72);
-      }
-    }
-  })();
-
+// —— 道路与沿路石灯已移除：场景改为无路野外 ——
 // —— 出生地广场：整齐石板环阵 + 四角石灯，第一眼即"被整理过的世界" ——
   (function spawnPlaza(){
     const disc = new THREE.Mesh(new THREE.CircleGeometry(13, 32),
