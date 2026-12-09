@@ -5492,7 +5492,13 @@ if(isTouch){
     if(!G.started || G.over) return;
     for(const t of e.changedTouches){
       const p = stageLocal(t.clientX, t.clientY);
-      if(p.x > SW*0.5){
+      // 左右半屏按「物理屏幕」横坐标判定：竖屏时舞台被旋转90°(舞台x=物理y)，
+      // 若沿用舞台x判断，物理右半屏会被误换成左半屏而误触摇杆。
+      // 用物理X可保证：无论横竖屏，右半屏永远只转视角、绝不触发摇杆。
+      const rotated = !!stage.style.transform;
+      const physX = rotated ? t.clientX : p.x;
+      const halfW = rotated ? (window.innerWidth||SW) : SW;
+      if(physX > halfW*0.5){
         // 右半屏：拖动旋转视角
         if(!camTouch) camTouch = {id:t.identifier, x:p.x, y:p.y, moved:false};
         continue;
