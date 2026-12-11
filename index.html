@@ -3610,7 +3610,7 @@ function updateNav(){
   const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw);
   const fwd = -dx*sy - dz*cy;
   const rgt =  dx*cy - dz*sy;
-  const ang = Math.atan2(rgt, fwd) * 180/Math.PI;
+  const ang = Math.atan2(-fwd, rgt) * 180/Math.PI; // 修正：➤默认指右，正前(-90°上)/正右(0°)/正后(90°下)/正左(180°)
   $('compass').style.transform = 'rotate(' + ang + 'deg)';
 }
 
