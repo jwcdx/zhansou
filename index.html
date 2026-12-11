@@ -2267,36 +2267,7 @@ scatterBits(0,190,80,110,0x2c2022,0.24,0.7);
     return 'grass';
   }
 
-  // 1) 草丛：三片交叉的薄锥，成簇密铺，尺寸足够在正常视角可辨
-  (function grass(){
-    const N=2600;
-    const geo=new THREE.ConeGeometry(0.62,2.4,3);
-    const mats={};
-    const colors={grass:0x6f824c, dry:0x9c845c, wet:0x568068, bamboo:0x547447};
-    for(const k in colors) mats[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(colors[k]).multiplyScalar(0.84), roughness:1, flatShading:true, side:THREE.DoubleSide});
-    const d=new THREE.Object3D();
-    const groups={};
-    for(const k in mats){ groups[k]={list:[], inst:new THREE.InstancedMesh(geo,mats[k],N)}; }
-    let placed=0, tries=0;
-    // 成簇分布：先随机簇心，再在簇心周围撒一小片，形成疏密节奏
-    const clusters=[];
-    for(let i=0;i<260;i++) clusters.push([(Math.random()-0.5)*740,(Math.random()-0.5)*740, 12+Math.random()*30]);
-    while(placed<N && tries<N*50){
-      tries++;
-      const cl=clusters[Math.floor(Math.random()*clusters.length)];
-      const x=cl[0]+(Math.random()-0.5)*cl[2], z=cl[1]+(Math.random()-0.5)*cl[2];
-      if(!freeSpot(x,z,10)) continue;
-      const k=groundKind(x,z), s=1.0+Math.random()*1.5;
-      d.position.set(x, s*1.2, z);
-      d.rotation.set(0,Math.random()*6.28,0);
-      d.scale.set(s*0.85,s*1.15,s*0.85);
-      d.updateMatrix();
-      groups[k].inst.setMatrixAt(groups[k].list.length, d.matrix);
-      groups[k].list.push(1); placed++;
-    }
-    for(const k in groups){ groups[k].inst.count=groups[k].list.length; groups[k].inst.instanceMatrix.needsUpdate=true; groups[k].inst.frustumCulled=false; groups[k].inst.receiveShadow=true; scene.add(groups[k].inst); }
-  })();
-
+  // 1) 三棱锥草丛已移除：锥形草看起来杂乱，改由灌木/碎石/树林填充地表
   // 2) 碎石堆：地表小石块，填充裸土区域
   (function pebbles(){
     const N=1200;
