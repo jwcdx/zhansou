@@ -3790,14 +3790,17 @@ function makeDemon(scale, color, style){
   });
 
   // 腿
-  const legMeshes = [];
+  const legMeshes = [], legPivots = [];
   [-1, 1].forEach(s=>{
+    const hip = new THREE.Group(); hip.position.set(s*0.32, 1.05, 0); g.add(hip);
     const leg = new THREE.Mesh(_DG.leg, mat);
-    leg.position.set(s*0.32, 0.56, 0); leg.castShadow = true; g.add(leg); legMeshes.push(leg);
+    leg.position.set(0, -0.49, 0); leg.castShadow = true; hip.add(leg); legMeshes.push(leg);
     const foot = new THREE.Mesh(_DG.foot, darkMat);
-    foot.position.set(s*0.32, 0.16, 0.09); foot.scale.set(1, 0.5, 1.5); g.add(foot); legMeshes.push(foot);
+    foot.position.set(0, -0.89, 0.09); foot.scale.set(1, 0.5, 1.5); hip.add(foot); legMeshes.push(foot);
+    legPivots.push(hip);
   });
   g.userData.legMeshes = legMeshes;
+  g.userData.legPivots = legPivots;
 
   // 背部骨刺（加密加长，剪影更狰狞）
   const spikeN = isBoss ? 6 : 5;
@@ -4178,8 +4181,8 @@ function makeDemon(scale, color, style){
   return g;
 }
 
-// ============ 三类原创妖祟：人形刀鬼 / 兽形蚀犬 / 虫形甲蠹 ============
-// 三套独立骨架，细节拉满；统一返回接口与 makeDemon 一致，直接接入现有 AI/战斗系统。
+// ============ 三种人形鬼怪：鎌鬼(披甲刀鬼) / 犬鬼(犬首饿鬼) / 怨灵(无面女鬼) ============
+// 统一人形骨架（髋/膝/肩/肘/躯干/头/衣摆），保留 userData 接口直接接入现有战斗与 AI。
 const _MB = {
   spike:  new THREE.ConeGeometry(0.13,0.62,5),
   fang:   new THREE.ConeGeometry(0.075,0.34,5),
@@ -4190,211 +4193,217 @@ const _MB = {
   limb:   new THREE.CapsuleGeometry(0.13,0.72,4,10),
   fLimb:  new THREE.CapsuleGeometry(0.17,0.5,4,10),
   plate:  new THREE.IcosahedronGeometry(0.5,0),
+  thigh:  new THREE.CapsuleGeometry(0.16,0.62,4,10),
+  shin:   new THREE.CapsuleGeometry(0.13,0.58,4,10),
+  fore:   new THREE.CapsuleGeometry(0.115,0.5,4,10),
+  nail:   new THREE.ConeGeometry(0.032,0.2,4),
 };
 function mobMats(color){
   return {
-    skin: new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(1.0), gradientMap:TOON_RAMP, flatShading:true}),
+    skin: new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(0.76), gradientMap:TOON_RAMP, flatShading:true}),
     dark: toonMat(0x14121a,{flatShading:true}),
     bone: toonMat(0xb8ad98,{flatShading:true}),
-    eye:  new THREE.MeshBasicMaterial({color:0xffc040}),   // 琥珀妖眼，不再是刺眼血红
+    eye:  new THREE.MeshBasicMaterial({color:0xffc040}),
     flesh: toonMat(0x4a1418,{flatShading:true}),
     crack: toonMat(0x0e0a0c,{flatShading:true}),
+    cloth: toonMat(0x1e1a22,{flatShading:true,side:THREE.DoubleSide}),
+    gold:  toonMat(0x9c7a3a,{flatShading:true}),
   };
 }
-function mobFinish(g, scale, skinMat, arms, head, body){
+function mobFinish(g, scale, skinMat, rig, hover){
   addOutline(g, 0.024);
   const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,7,6),
     new THREE.MeshBasicMaterial({color:0xff4020,transparent:true,opacity:0.35}));
   marker.position.y = Math.max(5, scale*2.4); marker.visible=false; g.add(marker);
   g.scale.setScalar(scale);
-  g.userData.marker = marker; g.userData.arms = arms; g.userData.head = head;
-  g.userData.rig = {arms, head, body}; g.userData.bodyMat = skinMat; g.userData.baseScale = scale;
+  g.userData.marker = marker;
+  g.userData.bodyMat = skinMat; g.userData.baseScale = scale;
+  g.userData.rig = rig;
+  g.userData.arms = rig.arms; g.userData.head = rig.head; g.userData.body = rig.body;
+  g.userData.legs = rig.legs; g.userData.knees = rig.knees; g.userData.cloth = rig.cloth;
+  if(hover) g.userData.hover = true;
   const eg = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0x2a1840,transparent:true,opacity:0.34,depthWrite:false}));
   eg.position.y=0.1; eg.scale.set(2.6,0.8,1); g.add(eg);
   scene.add(g); return g;
 }
-
-// —— 人形·刀鬼：披甲武士，头戴鬼面与双角，持长短双刃，肩甲层叠 ——
+// 通用人形骨架：躯干(可俯仰扭转) + 头 + 双臂 + 双腿(髋/膝枢轴) + 衣摆
+function buildGhostBase(g, M, opt){
+  const o = opt||{};
+  // 躯干枢轴（腰际），带动胸、头、双臂
+  const torso = new THREE.Group(); torso.position.set(0, 1.18, 0); g.add(torso);
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(o.shoulder||0.52, 0.42, 1.12, 8), M.skin);
+  chest.position.y = 0.56; chest.castShadow = true; torso.add(chest);
+  // 腰带
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.14,8), M.dark);
+  belt.position.y = 0.08; torso.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.14,0.08), M.gold);
+  buckle.position.set(0,0.09,0.44); torso.add(buckle);
+  // 头组
+  const hd = new THREE.Group(); hd.position.set(0, 1.38, 0.04); torso.add(hd);
+  const skull = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4,1), M.skin);
+  skull.scale.set(1,1.08,0.95); skull.castShadow = true; hd.add(skull);
+  // 双臂（肩枢轴 -> 上臂 -> 肘 -> 前臂 -> 爪）
+  const arms = [], elbows = [];
+  [-1,1].forEach(s=>{
+    const sh = new THREE.Group(); sh.position.set(s*(o.armX||0.62), 1.0, 0); torso.add(sh);
+    const cap = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26,0), M.dark);
+    cap.scale.set(1.15,0.78,1.05); cap.castShadow = true; sh.add(cap);
+    const up = new THREE.Mesh(_MB.limb, M.skin); up.position.y=-0.42; up.castShadow=true; sh.add(up);
+    const el = new THREE.Group(); el.position.y=-0.82; sh.add(el);
+    const jt = new THREE.Mesh(_MB.joint, M.dark); jt.position.y=0; el.add(jt);
+    const lo = new THREE.Mesh(_MB.fore, M.skin); lo.position.y=-0.36; lo.castShadow=true; el.add(lo);
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.17,0.2,0.13), M.dark); palm.position.y=-0.72; el.add(palm);
+    for(let k=-1;k<=1;k++){
+      const c = new THREE.Mesh(_MB.nail, M.bone);
+      c.position.set(k*0.055,-0.88,0.03); c.rotation.x=Math.PI; el.add(c);
+    }
+    sh.rotation.z = -s*0.12;
+    el.rotation.x = -0.22;
+    arms.push(sh); elbows.push(el);
+  });
+  // 双腿（髋枢轴 -> 大腿 -> 膝枢轴 -> 小腿 -> 足）
+  const legs = [], knees = [];
+  [-1,1].forEach(s=>{
+    const hip = new THREE.Group(); hip.position.set(s*0.27, 1.12, 0); g.add(hip);
+    const th = new THREE.Mesh(_MB.thigh, M.skin); th.position.y=-0.38; th.castShadow=true; hip.add(th);
+    const kn = new THREE.Group(); kn.position.y=-0.78; hip.add(kn);
+    const kc = new THREE.Mesh(new THREE.SphereGeometry(0.14,8,6), M.dark); kn.add(kc);
+    const sh2 = new THREE.Mesh(_MB.shin, M.skin); sh2.position.y=-0.34; sh2.castShadow=true; kn.add(sh2);
+    const ft = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.13,0.36), M.dark);
+    ft.position.set(0,-0.72,0.09); kn.add(ft);
+    legs.push(hip); knees.push(kn);
+  });
+  return { torso, hd, chest, arms, elbows, legs, knees, cloth:[] };
+}
+// —— 鎌鬼：披甲持刀的鬼武士，鬼面双角、层叠大袖、草摺、破披风 ——
 function makeHumanoid(scale, color){
   const g=new THREE.Group(), M=mobMats(color);
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.66,1.35,8), M.skin);
-  body.position.y=1.62; body.castShadow=true; g.add(body);
-  // 胸甲层叠
+  const R=buildGhostBase(g,M,{shoulder:0.54});
+  // 胸甲层叠 + 铜扣
   for(let i=0;i<3;i++){
-    const pl=new THREE.Mesh(new THREE.BoxGeometry(1.05-i*0.08,0.2,0.7-i*0.04), M.dark);
-    pl.position.set(0,1.95-i*0.3,0.12); pl.castShadow=true; g.add(pl);
+    const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.55-i*0.04,0.58-i*0.04,0.2,8), M.dark);
+    pl.position.set(0,0.86-i*0.27,0.1); pl.castShadow=true; R.torso.add(pl);
+    const trim=new THREE.Mesh(new THREE.BoxGeometry(1.06-i*0.07,0.035,0.68-i*0.04), M.gold);
+    trim.position.set(0,0.76-i*0.27,0.1); R.torso.add(trim);
   }
-  // 腰裙甲
+  // 草摺（腰裙甲）
   for(let i=0;i<8;i++){
     const a=i/8*Math.PI*2;
-    const sk=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.62,0.12), M.dark);
-    sk.position.set(Math.cos(a)*0.55,0.98,Math.sin(a)*0.5); sk.rotation.y=-a; g.add(sk);
+    const sk=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.54,0.08), M.dark);
+    sk.position.set(Math.cos(a)*0.48,0.06,Math.sin(a)*0.42); sk.rotation.y=-a; sk.rotation.x=0.12;
+    sk.castShadow=true; R.torso.add(sk);
   }
-  // 头 + 鬼面 + 双角 + 血眼
-  const hd=new THREE.Group(); hd.position.set(0,2.62,0.05);
-  const skull=new THREE.Mesh(new THREE.IcosahedronGeometry(0.44,1), M.skin); hd.add(skull);
+  // 鬼面 + 双角 + 琥珀妖眼 + 獠牙
   const mask=new THREE.Mesh(new THREE.SphereGeometry(0.36,12,10), M.dark);
-  mask.position.z=0.24; mask.scale.set(1.06,0.86,0.5); hd.add(mask);
+  mask.position.z=0.22; mask.scale.set(1.06,0.92,0.5); R.hd.add(mask);
   [-1,1].forEach(s=>{
-    const horn=new THREE.Mesh(_MB.spike,M.bone); horn.position.set(s*0.3,0.4,0); horn.rotation.z=-s*0.5; horn.scale.set(1,1.4,1); hd.add(horn);
-    const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.15,0.07,0.48); eye.scale.set(1,0.7,0.6); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
-    eg.position.copy(eye.position); eg.scale.setScalar(0.7); hd.add(eg);
+    const horn=new THREE.Mesh(_MB.spike,M.bone); horn.position.set(s*0.28,0.38,0); horn.rotation.z=-s*0.5; horn.scale.set(1,1.45,1); R.hd.add(horn);
+    const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.15,0.08,0.44); eye.scale.set(1,0.65,0.6); R.hd.add(eye);
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.68,blending:THREE.AdditiveBlending,depthWrite:false}));
+    eg.position.copy(eye.position); eg.scale.setScalar(0.65); R.hd.add(eg);
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.07),M.crack);
+    brow.position.set(s*0.16,0.17,0.42); brow.rotation.z=s*0.25; R.hd.add(brow);
   });
-  for(let k=-1;k<=1;k++){ const f=new THREE.Mesh(_MB.fang,M.bone); f.position.set(k*0.13,-0.22,0.5); f.rotation.x=0.25; hd.add(f); }
-  g.add(hd);
-  // 手臂（可摆动）+ 肩甲 + 持刀
-  const arms=[];
-  [-1,1].forEach(s=>{
-    const pivot=new THREE.Group(); pivot.position.set(s*0.66,2.05,0);
-    const sh=new THREE.Mesh(new THREE.DodecahedronGeometry(0.34,0),M.dark);
-    sh.position.set(0,-0.02,0); sh.scale.set(1.2,0.7,1.1); pivot.add(sh);
-    const up=new THREE.Mesh(_MB.limb,M.skin); up.position.y=-0.5; up.castShadow=true; pivot.add(up);
-    const jt=new THREE.Mesh(_MB.joint,M.dark); jt.position.y=-0.92; pivot.add(jt);
-    const lo=new THREE.Mesh(_MB.limb,M.skin); lo.position.y=-1.3; lo.castShadow=true; pivot.add(lo);
-    const claw=new THREE.Mesh(_MB.claw,M.bone); claw.position.y=-1.72; claw.rotation.x=Math.PI; pivot.add(claw);
-    pivot.rotation.z=-s*0.14; g.add(pivot); arms.push(pivot);
-    // 腰间佩刀
+  for(let k=-1;k<=1;k++){ const f=new THREE.Mesh(_MB.fang,M.bone); f.position.set(k*0.13,-0.22,0.45); f.rotation.x=0.22; f.scale.setScalar(0.9); R.hd.add(f); }
+  // 肩甲大袖 + 右手太刀
+  R.arms.forEach((a,i)=>{
+    const s=i===0?-1:1;
+    for(let k=0;k<2;k++){
+      const pa=new THREE.Mesh(new THREE.DodecahedronGeometry(0.24-k*0.03,0),M.dark);
+      pa.scale.set(1.25,0.52,1.2); pa.position.set(s*0.08,-0.04-k*0.16,0); pa.rotation.z=s*0.22; pa.castShadow=true; a.add(pa);
+    }
     if(s===1){
-      const saya=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.055,1.9,6),M.dark);
-      saya.position.set(0.55,1.05,-0.3); saya.rotation.z=0.62; saya.rotation.x=0.2; g.add(saya);
-      const tsuka=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.42,6),toonMat(0x3a2a20));
-      tsuka.position.set(0.95,1.72,-0.12); tsuka.rotation.z=0.62; g.add(tsuka);
+      const katana=new THREE.Group(); katana.position.set(0,-0.86,0.1); katana.rotation.x=-0.35;
+      const tsuka=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.44,6),M.gold); tsuka.position.y=-0.16; katana.add(tsuka);
+      const tsuba=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.03,8),M.dark); tsuba.position.y=0.06; katana.add(tsuba);
+      const blade=new THREE.Mesh(new THREE.BoxGeometry(0.055,1.5,0.02),toonMat(0xd8e2ea,{emissive:0x223040}));
+      blade.position.y=0.82; blade.castShadow=true; katana.add(blade);
+      const tip=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.2,4),toonMat(0xd8e2ea)); tip.position.y=1.65; katana.add(tip);
+      R.elbows[1].add(katana);
     }
   });
-  // 腿
-  [-1,1].forEach(s=>{
-    const leg=new THREE.Mesh(_MB.fLimb,M.skin); leg.position.set(s*0.3,0.45,0); leg.castShadow=true; g.add(leg);
-    const ft=new THREE.Mesh(_MB.joint,M.dark); ft.position.set(s*0.3,0.1,0.1); ft.scale.set(1,0.5,1.6); g.add(ft);
-  });
-  return mobFinish(g,scale,M.skin,arms,hd,body);
+  // 破披风（随步伐摆动）
+  const cape=new THREE.Mesh(new THREE.ConeGeometry(0.72,1.55,9,1,true),M.cloth);
+  cape.position.set(0,0.5,-0.4); cape.rotation.x=0.14; R.torso.add(cape); R.cloth.push(cape);
+  return mobFinish(g,scale,M.skin,R,false);
 }
-// —— 兽形·蚀犬：四足低伏，长吻獠牙，脊背骨刺，粗尾 ——
+// —— 犬鬼：人形犬首，驼背垂臂、长吻獠牙、锁链与巨爪 ——
 function makeBeast(scale, color){
   const g=new THREE.Group(), M=mobMats(color);
-  const body=new THREE.Mesh(new THREE.IcosahedronGeometry(0.85,1),M.skin);
-  body.scale.set(1.05,0.9,1.65); body.position.y=1.3; body.castShadow=true; g.add(body);
-  // 鬃毛背刺
-  for(let i=0;i<7;i++){
-    const sp=new THREE.Mesh(_MB.spike,M.bone);
-    sp.position.set(0,1.95-i*0.03,-0.9+i*0.3); sp.scale.set(0.8,0.7+Math.sin(i/6*Math.PI)*0.7,0.8);
-    sp.rotation.x=-0.3; sp.castShadow=true; g.add(sp);
-  }
-  // 头 + 长吻 + 獠牙 + 竖耳 + 血眼
-  const hd=new THREE.Group(); hd.position.set(0,1.75,1.35);
-  const skull=new THREE.Mesh(new THREE.IcosahedronGeometry(0.48,1),M.skin); skull.scale.set(1,0.9,1.1); hd.add(skull);
-  const snout=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,0.7,7),M.skin);
-  snout.rotation.x=Math.PI/2; snout.position.set(0,-0.14,0.55); hd.add(snout);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),M.dark); nose.position.set(0,-0.12,0.9); hd.add(nose);
-  [-1,1].forEach(s=>{
-    const ear=new THREE.Mesh(_MB.spike,M.skin); ear.position.set(s*0.34,0.46,-0.06); ear.rotation.z=-s*0.3; ear.scale.set(0.8,1.1,0.6); hd.add(ear);
-    const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.24,0.13,0.42); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
-    eg.position.copy(eye.position); eg.scale.setScalar(0.72); hd.add(eg);
-    const fang=new THREE.Mesh(_MB.fang,M.bone); fang.position.set(s*0.16,-0.34,0.72); fang.rotation.x=Math.PI*0.86; hd.add(fang);
-  });
-  g.add(hd);
-  // 四条兽腿（前腿进 arms 供摆动）
-  const arms=[];
-  [[-1,0.85],[-1,-0.8],[1,0.85],[1,-0.8]].forEach(([s,z])=>{
-    const pivot=new THREE.Group(); pivot.position.set(s*0.58,1.05,z);
-    const up=new THREE.Mesh(_MB.fLimb,M.skin); up.position.y=-0.32; up.castShadow=true; pivot.add(up);
-    const paw=new THREE.Mesh(_MB.joint,M.dark); paw.position.set(0,-0.72,0.08); paw.scale.set(1,0.55,1.4); pivot.add(paw);
-    for(let k=-1;k<=1;k++){ const c=new THREE.Mesh(_MB.claw,M.bone); c.position.set(k*0.1,-0.78,0.35); c.rotation.x=Math.PI/2; c.scale.setScalar(0.7); pivot.add(c); }
-    pivot.rotation.x = z>0?0.1:-0.1; g.add(pivot); arms.push(pivot);
-  });
-  // 粗尾（分节）
-  let tail=new THREE.Group(); tail.position.set(0,1.4,-1.4); g.add(tail);
+  const R=buildGhostBase(g,M,{shoulder:0.58,armX:0.66});
+  R.torso.rotation.x=0.26; R.torso.position.z=0.1;   // 前倾驼背
+  // 肋骨骨纹 + 绕胸铁链
   for(let i=0;i<4;i++){
-    const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.2-i*0.04,0.16-i*0.04,0.5,6),M.skin);
-    seg.position.set(0,i*0.16,-i*0.42); seg.rotation.x=Math.PI/2+0.25; tail.add(seg);
+    const rib=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.055,0.05),M.bone);
+    rib.position.set(0,0.88-i*0.19,0.36); R.torso.add(rib);
   }
-  const tuft=new THREE.Mesh(_MB.spike,M.dark); tuft.position.set(0,0.5,-1.6); tuft.rotation.x=-Math.PI/2; tail.add(tuft);
-  g.userData.tail=tail;
-  return mobFinish(g,scale,M.skin,arms,hd,body);
+  const chainM=toonMat(0x5a564e);
+  for(let i=0;i<7;i++){
+    const lk=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.026,5,8),chainM);
+    lk.position.set(-0.42+i*0.14,0.72-Math.sin(i/6*Math.PI)*0.2,0.4);
+    lk.rotation.y=i*0.5; R.torso.add(lk);
+  }
+  // 犬首：长吻、黑鼻、竖耳、獠牙、琥珀眼
+  const snout=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.24,0.56,7),M.skin);
+  snout.rotation.x=Math.PI/2; snout.position.set(0,-0.1,0.42); R.hd.add(snout);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6),M.dark); nose.position.set(0,-0.08,0.72); R.hd.add(nose);
+  [-1,1].forEach((s,i)=>{
+    const ear=new THREE.Mesh(_MB.spike,M.skin); ear.position.set(s*0.28,0.46,-0.04); ear.rotation.z=-s*0.28; ear.scale.set(0.85,1.15,0.6); R.hd.add(ear);
+    const eye=new THREE.Mesh(_MB.eyeS,M.eye); eye.position.set(s*0.2,0.12,0.34); R.hd.add(eye);
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
+    eg.position.copy(eye.position); eg.scale.setScalar(0.65); R.hd.add(eg);
+    const fang=new THREE.Mesh(_MB.fang,M.bone); fang.position.set(s*0.15,-0.28,0.55); fang.rotation.x=Math.PI*0.86; R.hd.add(fang);
+    // 垂地长臂 + 巨爪
+    R.arms[i===0?0:1].scale.set(1.12,1.32,1.12);
+    const fist=new THREE.Mesh(new THREE.DodecahedronGeometry(0.18,0),M.bone);
+    fist.position.set(0,-0.9,0.04); R.elbows[i===0?0:1].add(fist);
+  });
+  // 腰间破布
+  for(let i=0;i<5;i++){
+    const rag=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.68,0.06),M.cloth);
+    const a=i/5*Math.PI*2; rag.position.set(Math.cos(a)*0.4,0.02,Math.sin(a)*0.36); rag.rotation.y=-a;
+    R.torso.add(rag); R.cloth.push(rag);
+  }
+  return mobFinish(g,scale,M.skin,R,false);
 }
-// —— 虫形·甲蠹：分节甲壳 + 六条节肢 + 复眼 + 口器大颚 + 触须 ——
+// —— 怨灵：无面女鬼，长发遮面、白衣飘袖、细长指爪、悬浮 ——
 function makeInsect(scale, color){
   const g=new THREE.Group(), M=mobMats(color);
-  const shell=new THREE.MeshToonMaterial({color:new THREE.Color(color).multiplyScalar(0.62),gradientMap:TOON_RAMP,flatShading:true});
-  const body=new THREE.Mesh(new THREE.IcosahedronGeometry(0.72,1),shell);
-  body.scale.set(1.1,0.85,1.5); body.position.y=1.05; body.castShadow=true; g.add(body);
-  // 分节腹甲
-  for(let i=0;i<4;i++){
-    const seg=new THREE.Mesh(new THREE.IcosahedronGeometry(0.6-i*0.08,0),i%2?shell:M.skin);
-    seg.scale.set(1.1-i*0.1,0.7,0.7); seg.position.set(0,1.05,-0.72-i*0.42); seg.castShadow=true; g.add(seg);
-  }
-  // 背甲板 + 中线棱
-  const back=new THREE.Mesh(new THREE.SphereGeometry(0.72,12,8,0,Math.PI*2,0,Math.PI/2),shell);
-  back.scale.set(1.1,0.7,1.5); back.position.y=1.15; g.add(back);
-  const ridge=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.1,1.9),M.bone); ridge.position.set(0,1.62,0); g.add(ridge);
-  // 头 + 复眼 + 大颚 + 触须
-  const hd=new THREE.Group(); hd.position.set(0,1.15,1.25);
-  const skull=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42,1),shell); hd.add(skull);
+  const R=buildGhostBase(g,M,{shoulder:0.44,armX:0.54});
+  const robeM=toonMat(0x6d7882,{flatShading:true,side:THREE.DoubleSide});
+  R.chest.material=robeM;
+  // 白衣外袍 + 长飘袖
+  const robe=new THREE.Mesh(new THREE.ConeGeometry(0.66,1.9,10,1,true),robeM);
+  robe.position.y=0.34; R.torso.add(robe); R.cloth.push(robe);
+  // 无面白面具 + 两处幽光眼窝 + 垂落长发
+  const face=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),toonMat(0xa8a49e,{flatShading:true}));
+  face.scale.set(0.92,1.12,0.55); face.position.z=0.18; R.hd.add(face);
   [-1,1].forEach(s=>{
-    const eye=new THREE.Mesh(_MB.eyeL,M.eye); eye.position.set(s*0.26,0.12,0.24); eye.scale.set(1,0.9,0.7); hd.add(eye);
-    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0xffb040,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false}));
-    eg.position.copy(eye.position); eg.scale.setScalar(0.85); hd.add(eg);
-    // 大颚
-    const mand=new THREE.Mesh(_MB.fang,M.bone); mand.position.set(s*0.2,-0.2,0.46); mand.rotation.x=Math.PI*0.7; mand.rotation.z=s*0.35; mand.scale.set(1.4,1.6,1); hd.add(mand);
-    // 触须（两节）
-    const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.05,0.75,5),M.dark);
-    ant.position.set(s*0.22,0.5,0.2); ant.rotation.z=-s*0.55; ant.rotation.x=-0.3; hd.add(ant);
-    const ant2=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.03,0.4,5),M.dark);
-    ant2.position.set(s*0.42,0.82,0.32); ant2.rotation.z=-s*0.85; hd.add(ant2);
+    const socket=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6),M.crack);
+    socket.position.set(s*0.13,0.06,0.36); R.hd.add(socket);
+    const eye=new THREE.Mesh(_MB.eyeS,new THREE.MeshBasicMaterial({color:0x8ad0ff}));
+    eye.position.set(s*0.13,0.06,0.4); eye.scale.set(0.7,0.55,0.5); R.hd.add(eye);
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_GLOW,color:0x5a9ad0,transparent:true,opacity:0.75,blending:THREE.AdditiveBlending,depthWrite:false}));
+    eg.position.copy(eye.position); eg.scale.setScalar(0.6); R.hd.add(eg);
+    // 长发（两侧垂肩发束）
+    const hair=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.05,1.15,6),M.dark);
+    hair.position.set(s*0.32,-0.35,0.06); hair.rotation.z=s*0.12; R.hd.add(hair); R.cloth.push(hair);
   });
-  g.add(hd);
-  // 六条节肢（前一对进 arms 供摆动）
-  const arms=[];
-  for(let i=0;i<3;i++){
-    [-1,1].forEach(s=>{
-      const pivot=new THREE.Group(); pivot.position.set(s*0.6,1.05,0.75-i*0.62);
-      const upper=new THREE.Mesh(_MB.fLimb,M.dark);
-      upper.position.set(s*0.3,-0.08,0); upper.rotation.z=-s*0.9; upper.castShadow=true; pivot.add(upper);
-      const knee=new THREE.Mesh(_MB.joint,M.dark); knee.position.set(s*0.6,-0.45,0); pivot.add(knee);
-      const lower=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.09,0.95,5),M.skin);
-      lower.position.set(s*0.78,-0.85,0); lower.rotation.z=s*0.22; pivot.add(lower);
-      const tip=new THREE.Mesh(_MB.claw,M.bone); tip.position.set(s*0.88,-1.3,0); tip.rotation.x=Math.PI; tip.scale.setScalar(0.6); pivot.add(tip);
-      g.add(pivot); if(i===0) arms.push(pivot);
-    });
-  }
-  return mobFinish(g,scale,M.skin,arms,hd,body);
+  const fringe=new THREE.Mesh(new THREE.SphereGeometry(0.4,12,8,0,Math.PI*2,0,Math.PI*0.55),M.dark);
+  fringe.position.y=0.06; fringe.scale.set(1.02,0.9,1.02); R.hd.add(fringe);
+  // 长袖与细长指爪
+  R.arms.forEach((a,i)=>{
+    const s=i===0?-1:1;
+    a.scale.set(0.9,1.22,0.9);
+    const sleeve=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.15,8,1,true),robeM);
+    sleeve.position.set(0,-0.6,0); a.add(sleeve); R.cloth.push(sleeve);
+    R.elbows[i].scale.set(0.85,1.35,0.85);
+  });
+  // 悬浮：腿部垂而不踏
+  R.legs.forEach(l=>l.visible=false);
+  return mobFinish(g,scale,robeM,R,true);
 }
-// 狰狞化：细长裂口 + 分层獠牙 + 骨面裂纹，克制而阴森（去掉滑稽的血盆大口）
-function addGrimDetail(g, kind){
-  const M = { flesh: toonMat(0x3a0e10,{flatShading:true}), crack: toonMat(0x0e0a0c,{flatShading:true}), bone: toonMat(0xb8ad98,{flatShading:true}) };
-  const hd = g.userData.head;
-  if(hd){
-    // 细长横向裂口：阴森的"一线天"嘴，而非圆球大口
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.055,0.05), M.crack);
-    const ez = kind==='beast'?0.86:kind==='insect'?0.52:0.52;
-    mouth.position.set(0,-0.24,ez); hd.add(mouth);
-    // 上下交错的细獠牙
-    for(let i=0;i<4;i++){
-      const t=(i/3-0.5)*0.28;
-      const f=new THREE.Mesh(new THREE.ConeGeometry(0.028,0.13,4), M.bone);
-      f.position.set(t,-0.22+(i%2)*0.06, ez+0.02);
-      f.rotation.x = i%2 ? Math.PI : 0; hd.add(f);
-    }
-    // 眉骨压低：凶狠的阴影
-    [-1,1].forEach(s=>{
-      const brow=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.08), M.crack);
-      brow.position.set(s*0.16,0.17,ez-0.04); brow.rotation.z=s*0.22; hd.add(brow);
-    });
-  }
-  // 躯干：骨面裂纹（暗色细条）
-  const body = g.userData.rig && g.userData.rig.body;
-  if(body){
-    for(let i=0;i<4;i++){
-      const cr=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.4+Math.random()*0.3,0.045), i%2?M.flesh:M.crack);
-      const s=i%2?1:-1;
-      cr.position.set(s*(0.28+Math.random()*0.2), 1.25+Math.random()*0.8, 0.48);
-      cr.rotation.z=s*(0.4+Math.random()*0.4);
-      g.add(cr);
-    }
-  }
-}
-// 通用「妖祟威压」：暗紫煞气环 + 幽蓝妖火 + 暗雾（冷色调，不再猩红滑稽）
+// 通用「妖祟威压」：暗紫煞气环 + 幽蓝妖火 + 暗雾（冷色调）
 function addMobAura(g){
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.3, 24),
     new THREE.MeshBasicMaterial({color:0x2a1840, transparent:true, opacity:0.36,
@@ -4413,9 +4422,8 @@ function addMobAura(g){
   g.userData.auraT=Math.random()*6;
 }
 function makeMobKind(kind, scale, color){
-  const g = kind==='humanoid'?makeHumanoid(scale,color):kind==='beast'?makeBeast(scale,color):makeInsect(scale,color);
+  const g = kind==='beast'?makeBeast(scale,color):kind==='insect'?makeInsect(scale,color):makeHumanoid(scale,color);
   g.userData.mobKind = kind;
-  addGrimDetail(g, kind);
   addMobAura(g);
   return g;
 }
@@ -4441,7 +4449,7 @@ function spawnDemon(){
   }
   G.enemies.push({
     g, hp:26*scale*hpMul*(elite?2.7:1), maxHp:26*scale*hpMul*(elite?2.7:1), speed:4.2+Math.random()*1.4+G.act*0.3,
-    atkCd:1+Math.random(), hitT:0, walkT:Math.random()*6, dmg:(8+G.act*3)*(elite?1.6:1), dead:false, elite, big:true
+    atkCd:1+Math.random(), atkAnim:0, atkHit:false, hitT:0, walkT:Math.random()*6, dmg:(8+G.act*3)*(elite?1.6:1), dead:false, elite, big:true
   });
 }
 
@@ -5032,7 +5040,7 @@ function spawnDemonAt(x,z){
   const hpMul = 1 + G.act*0.55;
   G.enemies.push({
     g, hp:30*scale*hpMul, maxHp:30*scale*hpMul, speed:4.6+Math.random()*1.4+G.act*0.3,
-    atkCd:0.6+Math.random()*0.6, hitT:0, walkT:Math.random()*6, dmg:8+G.act*3, dead:false,
+    atkCd:0.6+Math.random()*0.6, atkAnim:0, atkHit:false, hitT:0, walkT:Math.random()*6, dmg:8+G.act*3, dead:false,
     ambush:true
   });
 }
@@ -5324,7 +5332,7 @@ function bossSkill(b, d){
       const a = Math.random()*Math.PI*2;
       const g2 = makeDemon(1.1, 0x2a5a8a);
       g2.position.set(b.g.position.x+Math.cos(a)*6, 0, b.g.position.z+Math.sin(a)*6);
-      G.enemies.push({g:g2, hp:40, maxHp:40, speed:5.2, atkCd:1.2, hitT:0, walkT:0, dmg:10, dead:false});
+      G.enemies.push({g:g2, hp:40, maxHp:40, speed:5.2, atkCd:1.2, atkAnim:0, atkHit:false, hitT:0, walkT:0, dmg:10, dead:false});
     }
     showMsg('鲛人小妖现身','先清理杂兵！', 1200);
     b.atkCd = 4.5;
@@ -6039,42 +6047,75 @@ function animate(){
         const ec = resolveCollide(e.g.position.x, e.g.position.z, 0.8);
         e.g.position.x = ec[0]; e.g.position.z = ec[1];
         e.g.rotation.y = Math.atan2(toP.x, toP.z);
-        const egy = groundHeightAt(e.g.position.x, e.g.position.z, e.g.position.y+STEP_UP);
-        e.g.position.y = egy + Math.abs(Math.sin(e.walkT))*0.2;
       } else {
         e.atkCd -= dt;
-        if(e.atkCd<=0){ e.atkCd=1.4; hurtPlayer(e.dmg); }
       }
       if(e.hitT>0) e.hitT-=dt;
       // 受击闪白 + 痛感顿挫
       const bm = e.g.userData.bodyMat;
       if(bm) bm.emissiveIntensity = e.hitT>0 ? 2.6 : 0.12;
       e.g.scale.setScalar((e.g.userData.baseScale||1) * (e.hitT>0 ? 1.06 : 1));
-      // 妖魔待机摆动（三类形态各有节奏）
-      const mk = ud.mobKind;
-      if(ud.arms){
-        const sw = Math.sin(e.walkT*0.7);
-        if(mk==='insect'){
-          // 虫形：六足错峰高频爬动，身体随步伐起伏
-          ud.arms.forEach((a,i)=>{ a.rotation.x = Math.sin(e.walkT*1.5+i*2.1)*0.5; a.rotation.z = Math.sin(e.walkT*1.2+i)*0.12; });
-          if(ud.body) ud.body.position.y = 1.05 + Math.abs(Math.sin(e.walkT*1.5))*0.08;
-        } else if(mk==='beast'){
-          // 兽形：四足奔跑交替，尾巴与头部随步频摆动
-          ud.arms.forEach((a,i)=>{ a.rotation.x = Math.sin(e.walkT*1.25+i*Math.PI)*0.62; });
-          if(ud.tail){ ud.tail.rotation.y = Math.sin(e.walkT*0.6)*0.42; ud.tail.rotation.x = Math.sin(e.walkT*0.9)*0.12; }
-          if(ud.body) ud.body.rotation.z = Math.sin(e.walkT*1.25)*0.05;
-        } else {
-          // 人形：沉稳摆臂 + 呼吸起伏
-          ud.arms.forEach((a,i)=>{ a.rotation.x = (i%2? -1:1)*sw*0.4; });
-          if(ud.body) ud.body.position.y = 1.62 + Math.sin(t*1.6+e.walkT*0.2)*0.03;
+      // 人形鬼怪动作：平滑转向 + 髋膝迈步 + 躯干扭转 + 挥砍前摇 + 受击后仰
+      const rd = e.g.rotation.y;
+      const wantY = Math.atan2(toP.x, toP.z);
+      let dYaw = ((wantY - rd + Math.PI*3) % (Math.PI*2)) - Math.PI;
+      e.g.rotation.y = rd + dYaw * Math.min(1, dt*9);
+      const moving = d > 2.2;
+      if(moving) e.walkT += dt*(7.6 + e.speed*0.42);
+      const ph = e.walkT, seed = e.seed || (e.seed = Math.random()*6.28);
+      const swing = moving ? Math.sin(ph) : 0;
+      const bob = moving ? Math.abs(Math.sin(ph)) : 0;
+      const breath = Math.sin(t*1.9 + seed);
+      // 攻击：前摇 → 挥砍(命中) → 收势
+      if(e.atkAnim > 0){
+        e.atkAnim -= dt;
+        const ap = 1 - Math.max(0, e.atkAnim)/0.5;
+        if(ap > 0.42 && !e.atkHit){ e.atkHit = true; if(d < 2.8) hurtPlayer(e.dmg); }
+      } else if(!moving && e.atkCd <= 0){
+        e.atkAnim = 0.5; e.atkHit = false; e.atkCd = 1.45;
+      }
+      const atkP = e.atkAnim>0 ? 1 - Math.max(0,e.atkAnim)/0.5 : 0;
+      const wind = e.atkAnim>0 ? Math.sin(Math.min(1,atkP/0.4)*Math.PI*0.5) * (atkP<0.4?1:Math.max(0,(0.7-atkP)/0.3)) : 0;
+      const chop = e.atkAnim>0 ? Math.max(0, Math.min(1,(atkP-0.35)/0.35)) * Math.max(0, (1-atkP)/0.65) : 0;
+      const hitR = e.hitT>0 ? e.hitT/0.15 : 0;
+      if(ud.rig){
+        const R = ud.rig;
+        // 髋/膝：左右交替迈步，落地腿屈膝，脚掌有蹬地感
+        R.legs.forEach((l,i)=>{
+          const s = i===0 ? 1 : -1;
+          l.rotation.x = swing*s*0.62 + (atkP>0 ? (i===0?0.36:-0.28)*Math.sin(atkP*Math.PI) : 0);
+          R.knees[i].rotation.x = Math.max(0, swing*s)*0.72 + (moving?0.08:0.03) + (atkP>0?0.22*Math.sin(atkP*Math.PI):0);
+        });
+        // 肩/肘：行走反相摆臂；攻击时右臂举刀过顶再劈下
+        R.arms.forEach((a,i)=>{
+          const s = i===0 ? 1 : -1;
+          const base = -swing*s*0.55;
+          const ax = i===1 ? base - wind*2.1 + chop*3.1 : base + wind*0.35;
+          a.rotation.x = ax + hitR*0.4;
+          a.rotation.z = -s*(0.12 + wind*0.18 + hitR*0.35);
+          if(R.elbows) R.elbows[i].rotation.x = -0.22 - wind*0.65 + chop*0.35;
+        });
+        // 躯干：呼吸 + 步频俯仰侧倾 + 挥砍扭转 + 受击后仰
+        if(R.torso){
+          R.torso.rotation.y = swing*0.11 + (wind*0.34 - chop*0.48);
+          R.torso.rotation.x = (ud.mobKind==='beast'?0.26:0) + (moving?0.06:0) + breath*0.022 - chop*0.24 - hitR*0.3;
+          R.torso.rotation.z = swing*0.075 + hitR*0.12;
+          R.torso.position.y = 1.18 + breath*0.035 + bob*0.08;
+          R.torso.position.x = swing*0.05;
         }
+        // 头部：延迟微转，受击抬头
+        if(R.hd){
+          R.hd.rotation.y = Math.sin(t*0.9+seed)*0.1 - (wind*0.14 - chop*0.18);
+          R.hd.rotation.x = Math.sin(t*1.3+seed)*0.04 + hitR*0.36;
+        }
+        // 衣摆/披风/发束随步伐和妖风飘动
+        if(R.cloth) R.cloth.forEach((c,i)=>{
+          c.rotation.x = (c.userData.bx || (c.userData.bx = c.rotation.x)) + Math.sin(t*2.4+seed+i)*0.06 + bob*0.1;
+        });
       }
-      if(ud.head){
-        ud.head.rotation.y = Math.sin(e.walkT*0.33)*0.14;
-        if(mk==='insect') ud.head.rotation.z = Math.sin(e.walkT*0.8)*0.09;
-        if(mk==='beast')  ud.head.rotation.x = Math.sin(e.walkT*0.9)*0.08;
-      }
-      if(ud.hover) e.g.position.y = groundHeightAt(e.g.position.x, e.g.position.z, e.g.position.y+STEP_UP) + 0.4 + Math.sin(t*2.2 + e.walkT)*0.18;
+      const egy = groundHeightAt(e.g.position.x, e.g.position.z, e.g.position.y+STEP_UP);
+      if(ud.hover) e.g.position.y = egy + 0.34 + Math.sin(t*2.0+seed)*0.16;
+      else e.g.position.y = egy + bob*0.11 + breath*0.02;
       if((G.hasEye || G.hasEars) && !e.g.userData.marker.visible) e.g.userData.marker.visible = true;
     }
     for(let i=G.enemies.length-1;i>=0;i--) if(G.enemies[i].dead) G.enemies.splice(i,1);
@@ -6099,7 +6140,8 @@ function animate(){
         b.g.position.addScaledVector(toP, b.speed*dt);
         const bc = resolveCollide(b.g.position.x, b.g.position.z, 1.7);
         b.g.position.x = bc[0]; b.g.position.z = bc[1];
-        b.g.rotation.y = Math.atan2(toP.x, toP.z);
+        const bdY = ((Math.atan2(toP.x, toP.z) - b.g.rotation.y + Math.PI*3) % (Math.PI*2)) - Math.PI;
+        b.g.rotation.y += bdY * Math.min(1, dt*8);
       }
       if(b.hitT>0) b.hitT -= dt;
       const bbm = b.g.userData.bodyMat;
@@ -6117,12 +6159,21 @@ function animate(){
           a.rotation.x = ba[0] + bs*0.24*Math.cos(ph) + (moving ? Math.sin(b.walkT*1.2+ph)*0.16 : 0);
           a.rotation.z = ba[1] + Math.sin(b.walkT*0.42+ph)*0.07;
         });
-        if(brg.head) brg.head.rotation.y = Math.sin(b.walkT*0.33)*0.12;
+        if(brg.head){
+          brg.head.rotation.y = Math.sin(b.walkT*0.33)*0.12;
+          brg.head.rotation.x = (bbase ? bbase.headX : 0) + Math.sin(b.walkT*0.5)*0.03;
+        }
         if(brg.body){
           brg.body.rotation.x = (bbase ? bbase.bodyX : 0) + Math.sin(b.walkT*0.9)*0.035 + (moving?0.04:0);
+          brg.body.rotation.y = Math.sin(b.walkT*0.45)*0.05 + (moving?Math.sin(b.walkT*0.9)*0.06:0);
+        }
+        if(bud.legPivots && !bud.hover){
+          bud.legPivots.forEach((l,i)=>{
+            l.rotation.x = moving ? Math.sin(b.walkT*0.9 + i*Math.PI)*0.38 : 0;
+          });
         }
       }
-      b.g.position.y = Math.abs(Math.sin(b.walkT*0.9))*0.14;
+      b.g.position.y = (bud.hover ? Math.sin(t*1.8)*0.16 : Math.abs(Math.sin(b.walkT*0.9))*0.14);
       if(G.hasEye || G.hasEars) b.g.userData.marker.visible = true;
     }
 
