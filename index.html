@@ -908,22 +908,42 @@ if(window.visualViewport) visualViewport.addEventListener('resize', ()=>fitScree
 renderer.setSize(innerWidth, innerHeight);
 initPost();
 
-// 全屏切换
-function toggleFS(){
-  if(!document.fullscreenElement){
-    const el = document.documentElement;
-    if(el.requestFullscreen){
-      el.requestFullscreen({navigationUI:'hide'}).then(()=>{
-        // 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次再回弹
-        setTimeout(applyFit, 120); setTimeout(applyFit, 480);
-      }).catch(()=>{});
-    }
-  } else {
-    document.exitFullscreen();
+// 全屏切换（标准 + WebKit 兼容；必须在用户手势内同步调用）
+function getFSState(){
+  return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || null;
+}
+function exitFS(){
+  const ex = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
+  if(ex && getFSState()){ try{ Promise.resolve(ex.call(document)).catch(()=>{}); }catch(_){} }
+}
+let _fsPending = false;
+function enterFullscreen(){
+  if(getFSState() || _fsPending) return Promise.resolve(true);
+  const targets = [document.documentElement, document.body, document.getElementById('stage')];
+  const after = ()=>{ setTimeout(applyFit, 120); setTimeout(applyFit, 480); };
+  for(let i=0;i<targets.length;i++){
+    const el = targets[i];
+    if(!el) continue;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+    if(!req) continue;
+    _fsPending = true;
+    try{
+      return Promise.resolve(req.call(el, {navigationUI:'hide'}))
+        .then(()=>{ _fsPending=false; after(); return true; })
+        .catch(()=>{ _fsPending=false; return false; });
+    }catch(_){ _fsPending=false; }
   }
+  return Promise.resolve(false);
+}
+// 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次再回弹
+function toggleFS(){
+  if(!getFSState()) enterFullscreen();
+  else exitFS();
 }
 document.getElementById('fs').addEventListener('click', toggleFS);
-document.addEventListener('fullscreenchange', ()=>{ setTimeout(applyFit, 120); setTimeout(applyFit, 600); });
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>{
+  document.addEventListener(ev, ()=>{ setTimeout(applyFit, 120); setTimeout(applyFit, 600); });
+});
 
 // ============ 世界参数 ============
 const WORLD = 520;
@@ -5515,6 +5535,7 @@ function playPrologue(cb){
 // 面向小游戏/短视频受众：去掉 13 段序章 + 7 段对话的等待，
 // 直接给到"出生即遭遇妖祟"的爽感。剧情模式仍保留在 startbtn。
 function quickStart(){
+  enterFullscreen();   // 点击开始即全屏（保持同步手势，不延迟）
   initAudio();
   applyFit();
   G.over=false;
@@ -5551,9 +5572,9 @@ function quickStart(){
 }
 
 function startGame(){
+  enterFullscreen();   // 点击开始即全屏（保持同步手势，不延迟）
   initAudio();
-  // 不再自动请求全屏、也不再锁定屏幕方向：
-  // CSS 已经把竖屏画面旋转成横版，自动全屏会让手机系统先转一次屏再被系统转回来
+  // 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次屏再被系统转回来
   applyFit();
   G.over=false;
   $('title').classList.add('hidden');
@@ -5577,6 +5598,11 @@ function startGame(){
 }
 $('startbtn').onclick=startGame;
 $('quickbtn').onclick=quickStart;   // ⚡ 立即入局（主推）
+// 触屏上 touchstart 比 click 更早、更稳地落在用户手势窗口内
+['startbtn','quickbtn'].forEach(id=>{
+  const b=$(id);
+  if(b) b.addEventListener('touchstart', ()=>{ enterFullscreen(); }, {capture:true, passive:true});
+});
 // 画质选择：精美=锁全效 / 均衡=自动适配(默认) / 极速=关后处理保帧率；localStorage 记忆
 (function(){
   const bs = document.querySelectorAll('#qsel b');
@@ -6454,26 +6480,17 @@ resizePost();
 // 会吞掉后续的 pointerdown，所以这里在 capture 阶段同时监听 touchstart/pointerdown/
 // mousedown/keydown，保证第一次碰屏幕任意位置都能抢先触发全屏。
 (function(){
-  let tried=false;
-  const el=document.documentElement;
-  const after=()=>{ setTimeout(applyFit,120); setTimeout(applyFit,480); };
+  let tries=0;
   const goFull=()=>{
-    if(tried) return; tried=true;
-    if(document.fullscreenElement) return;
-    if(el && el.requestFullscreen){
-      Promise.resolve(el.requestFullscreen({navigationUI:'hide'})).then(after).catch(()=>{});
-    }
+    if(tries>=4 || getFSState()) return;
+    tries++;
+    enterFullscreen().then(ok=>{ if(ok) tries=4; });
   };
   // ① 有的内置浏览器/桌面允许加载即全屏（普通浏览器会因无手势静默失败）
-  try{
-    if(el.requestFullscreen){
-      Promise.resolve(el.requestFullscreen({navigationUI:'hide'}))
-        .then(()=>{ tried=true; after(); }).catch(()=>{});
-    }
-  }catch(_){}
-  // ② 首次交互兜底：capture 抢在按钮 preventDefault 之前
+  try{ enterFullscreen(); }catch(_){}
+  // ② 前几次交互兜底：capture 抢在按钮 preventDefault 之前；失败后仍允许后续点击重试
   ['touchstart','pointerdown','mousedown','keydown'].forEach(t=>{
-    addEventListener(t, goFull, {once:true, capture:true, passive:true});
+    addEventListener(t, goFull, {capture:true, passive:true});
   });
 })();
 animate();
