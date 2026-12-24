@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>斩祟：破咒之旅 · 七夜</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -120,6 +123,7 @@
   .tbtn.locked { display:none !important; }
   #mute { position:absolute; top:14px; right:16px; z-index:25; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:18px; text-align:center; line-height:38px; cursor:pointer; user-select:none; touch-action:manipulation; }
   #fs { position:absolute; top:14px; right:64px; z-index:25; width:40px; height:40px; border-radius:50%; background:rgba(20,10,6,.7); border:1px solid #6a4a2a; color:#d4a24e; font-size:17px; text-align:center; line-height:38px; cursor:pointer; user-select:none; touch-action:manipulation; }
+  #fstip { position:absolute; top:62px; left:50%; transform:translateX(-50%); z-index:30; max-width:86%; padding:9px 18px; border-radius:4px; background:rgba(20,10,6,.94); border:1px solid #8a5a2a; color:#f0d29a; font-size:13px; letter-spacing:1px; line-height:1.6; text-align:center; display:none; cursor:pointer; box-shadow:0 6px 22px rgba(0,0,0,.6); }
 
   /* 目标距离指示 */
   #navdist { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:12; display:none; align-items:baseline; gap:7px; padding:6px 18px 7px; background:linear-gradient(180deg,rgba(30,14,9,.88),rgba(12,6,4,.72)); border:1px solid #7a4a22; border-radius:4px; pointer-events:none; box-shadow:0 0 20px rgba(0,0,0,.75), inset 0 0 14px rgba(200,110,40,.12); }
@@ -307,6 +311,7 @@
 <div id="mute">🔊</div>
 <div id="logbtn">物语</div>
 <div id="fs">⛶</div>
+<div id="fstip">当前浏览器限制网页全屏，已按满屏显示；点此重试，或点右上角「⋯」用系统浏览器打开</div>
 <div id="letterbox"><div class="lb top"></div><div class="lb bot"></div></div>
 <div id="ultname"><div class="un1">奥 义</div><div class="un2">百鬼疾风斩</div></div>
 <div id="regionbanner"><div class="rb1"></div><div class="rb2"></div></div>
@@ -916,11 +921,28 @@ function exitFS(){
   const ex = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
   if(ex && getFSState()){ try{ Promise.resolve(ex.call(document)).catch(()=>{}); }catch(_){} }
 }
-let _fsPending = false;
-function enterFullscreen(){
+let _fsPending = false, _fsTipTimer = 0;
+function showFSTip(){
+  const t = document.getElementById('fstip');
+  if(!t || t.style.display === 'block') return;
+  let inFrame = false;
+  try{ inFrame = window.self !== window.top; }catch(_){ inFrame = true; }
+  t.textContent = inFrame
+    ? '当前在预览窗口内，浏览器禁止全屏 · 请点「外部打开 / 在浏览器打开」'
+    : '当前浏览器限制网页全屏，已按满屏显示 · 点此重试，或点右上角「⋯」用系统浏览器打开';
+  t.style.display = 'block';
+  clearTimeout(_fsTipTimer);
+  _fsTipTimer = setTimeout(()=>{ t.style.display = 'none'; }, 5200);
+}
+function hideFSTip(){
+  const t = document.getElementById('fstip');
+  if(t) t.style.display = 'none';
+}
+function enterFullscreen(fromUser){
   if(getFSState() || _fsPending) return Promise.resolve(true);
   const targets = [document.documentElement, document.body, document.getElementById('stage')];
-  const after = ()=>{ setTimeout(applyFit, 120); setTimeout(applyFit, 480); };
+  const after = ()=>{ hideFSTip(); setTimeout(applyFit, 120); setTimeout(applyFit, 480); };
+  const fail = ()=>{ _fsPending = false; if(fromUser && !getFSState()) showFSTip(); return false; };
   for(let i=0;i<targets.length;i++){
     const el = targets[i];
     if(!el) continue;
@@ -929,20 +951,26 @@ function enterFullscreen(){
     _fsPending = true;
     try{
       return Promise.resolve(req.call(el, {navigationUI:'hide'}))
-        .then(()=>{ _fsPending=false; after(); return true; })
-        .catch(()=>{ _fsPending=false; return false; });
-    }catch(_){ _fsPending=false; }
+        .then(()=>{
+          _fsPending=false; after();
+          setTimeout(()=>{ if(fromUser && !getFSState()) showFSTip(); }, 380);
+          return true;
+        })
+        .catch(fail);
+    }catch(_){ _fsPending = false; }
   }
-  return Promise.resolve(false);
+  return Promise.resolve(fail());
 }
 // 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次再回弹
 function toggleFS(){
-  if(!getFSState()) enterFullscreen();
+  if(!getFSState()) enterFullscreen(true);
   else exitFS();
 }
 document.getElementById('fs').addEventListener('click', toggleFS);
+document.getElementById('fstip').addEventListener('click', ()=>{ enterFullscreen(true); });
+document.getElementById('stage').addEventListener('dblclick', ()=>{ if(!getFSState()) enterFullscreen(true); });
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>{
-  document.addEventListener(ev, ()=>{ setTimeout(applyFit, 120); setTimeout(applyFit, 600); });
+  document.addEventListener(ev, ()=>{ hideFSTip(); setTimeout(applyFit, 120); setTimeout(applyFit, 600); });
 });
 
 // ============ 世界参数 ============
@@ -5535,7 +5563,7 @@ function playPrologue(cb){
 // 面向小游戏/短视频受众：去掉 13 段序章 + 7 段对话的等待，
 // 直接给到"出生即遭遇妖祟"的爽感。剧情模式仍保留在 startbtn。
 function quickStart(){
-  enterFullscreen();   // 点击开始即全屏（保持同步手势，不延迟）
+  enterFullscreen(true);   // 点击开始即全屏（保持同步手势，不延迟）
   initAudio();
   applyFit();
   G.over=false;
@@ -5572,7 +5600,7 @@ function quickStart(){
 }
 
 function startGame(){
-  enterFullscreen();   // 点击开始即全屏（保持同步手势，不延迟）
+  enterFullscreen(true);   // 点击开始即全屏（保持同步手势，不延迟）
   initAudio();
   // 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次屏再被系统转回来
   applyFit();
@@ -5601,7 +5629,7 @@ $('quickbtn').onclick=quickStart;   // ⚡ 立即入局（主推）
 // 触屏上 touchstart 比 click 更早、更稳地落在用户手势窗口内
 ['startbtn','quickbtn'].forEach(id=>{
   const b=$(id);
-  if(b) b.addEventListener('touchstart', ()=>{ enterFullscreen(); }, {capture:true, passive:true});
+  if(b) b.addEventListener('touchstart', ()=>{ enterFullscreen(true); }, {capture:true, passive:true});
 });
 // 画质选择：精美=锁全效 / 均衡=自动适配(默认) / 极速=关后处理保帧率；localStorage 记忆
 (function(){
@@ -6484,7 +6512,7 @@ resizePost();
   const goFull=()=>{
     if(tries>=4 || getFSState()) return;
     tries++;
-    enterFullscreen().then(ok=>{ if(ok) tries=4; });
+    enterFullscreen(true).then(ok=>{ if(ok) tries=4; });
   };
   // ① 有的内置浏览器/桌面允许加载即全屏（普通浏览器会因无手势静默失败）
   try{ enterFullscreen(); }catch(_){}
