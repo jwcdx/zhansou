@@ -924,45 +924,57 @@ function exitFS(){
   const ex = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
   if(ex && getFSState()){ try{ Promise.resolve(ex.call(document)).catch(()=>{}); }catch(_){} }
 }
-let _fsPending = false, _fsTipTimer = 0;
+let _fsTipTimer = 0;
 function showFSTip(){
   const t = document.getElementById('fstip');
   if(!t || t.style.display === 'block') return;
   let inFrame = false;
   try{ inFrame = window.self !== window.top; }catch(_){ inFrame = true; }
   t.textContent = inFrame
-    ? '当前在预览窗口内，浏览器禁止全屏 · 请点「外部打开 / 在浏览器打开」'
+    ? '当前在聊天/预览窗口内，浏览器禁止全屏 · 请点右上角「⋯ → 在浏览器打开」'
     : '当前浏览器限制网页全屏，已按满屏显示 · 点此重试，或点右上角「⋯」用系统浏览器打开';
   t.style.display = 'block';
   clearTimeout(_fsTipTimer);
-  _fsTipTimer = setTimeout(()=>{ t.style.display = 'none'; }, 5200);
+  _fsTipTimer = setTimeout(()=>{ t.style.display = 'none'; }, inFrame ? 12000 : 9000);
 }
 function hideFSTip(){
   const t = document.getElementById('fstip');
   if(t) t.style.display = 'none';
 }
 function enterFullscreen(fromUser){
-  if(getFSState() || _fsPending) return Promise.resolve(true);
+  if(getFSState()) return Promise.resolve(true);
   const targets = [document.documentElement, document.body, document.getElementById('stage')];
   const after = ()=>{ hideFSTip(); setTimeout(applyFit, 120); setTimeout(applyFit, 480); };
-  const fail = ()=>{ _fsPending = false; if(fromUser && !getFSState()) showFSTip(); return false; };
-  for(let i=0;i<targets.length;i++){
-    const el = targets[i];
-    if(!el) continue;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
-    if(!req) continue;
-    _fsPending = true;
-    try{
-      return Promise.resolve(req.call(el, {navigationUI:'hide'}))
-        .then(()=>{
-          _fsPending=false; after();
-          setTimeout(()=>{ if(fromUser && !getFSState()) showFSTip(); }, 380);
-          return true;
-        })
-        .catch(fail);
-    }catch(_){ _fsPending = false; }
-  }
-  return Promise.resolve(fail());
+  const settle = (ok)=>{
+    if(ok){ after(); return true; }
+    if(fromUser && !getFSState()) showFSTip();
+    return false;
+  };
+  // 逐个目标尝试：前一个被拒时继续试下一个，不因单个失败就放弃
+  let idx = 0;
+  const tryNext = ()=>{
+    while(idx < targets.length){
+      const el = targets[idx++];
+      if(!el) continue;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+      if(!req) continue;
+      let ret;
+      try{ ret = req.call(el, {navigationUI:'hide'}); }
+      catch(_){ continue; }
+      if(ret && typeof ret.then === 'function'){
+        return ret.then(()=>settle(true)).catch(()=>tryNext());
+      }
+      // 老式 WebKit 不返回 Promise：稍后核实状态再决定是否继续
+      return new Promise(res=>{
+        setTimeout(()=>{
+          if(getFSState()) res(settle(true));
+          else res(tryNext());
+        }, 180);
+      });
+    }
+    return Promise.resolve(settle(false));
+  };
+  return tryNext();
 }
 // 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次再回弹
 function toggleFS(){
@@ -5749,7 +5761,8 @@ function playPrologue(cb){
 // 面向小游戏/短视频受众：去掉 13 段序章 + 7 段对话的等待，
 // 直接给到"出生即遭遇妖祟"的爽感。剧情模式仍保留在 startbtn。
 function quickStart(){
-  enterFullscreen(true);   // 点击开始即全屏（保持同步手势，不延迟）
+  hideFSTip();             // 先收起标题页常驻引导
+  enterFullscreen(true);   // 点击开始即全屏（保持同步手势）；若失败会再短暂提示一次
   initAudio();
   applyFit();
   G.over=false;
@@ -5786,7 +5799,8 @@ function quickStart(){
 }
 
 function startGame(){
-  enterFullscreen(true);   // 点击开始即全屏（保持同步手势，不延迟）
+  hideFSTip();             // 先收起标题页常驻引导
+  enterFullscreen(true);   // 点击开始即全屏（保持同步手势）；若失败会再短暂提示一次
   initAudio();
   // 不锁方向：交给 CSS 旋转适配，锁定方向会让手机系统先转一次屏再被系统转回来
   applyFit();
@@ -6689,23 +6703,39 @@ resizePost();
   };
   setTimeout(step, 260);
 })();
-// ============ 全屏：加载即尝试 + 首次任意交互强制全屏 ============
-// 浏览器要求用户手势才能全屏。触摸设备上按钮/屏幕用 touchstart+preventDefault，
-// 会吞掉后续的 pointerdown，所以这里在 capture 阶段同时监听 touchstart/pointerdown/
-// mousedown/keydown，保证第一次碰屏幕任意位置都能抢先触发全屏。
+// ============ 全屏：加载即尝试 + 任意交互触发 + 受限环境明确引导 ============
+// 浏览器要求用户手势才能全屏。触摸设备上按钮用 touchstart+preventDefault 会吞掉
+// 后续 pointerdown，所以在 capture 阶段同时监听多种事件；不设次数上限，失败后仍可重试。
 (function(){
-  let tries=0;
-  const goFull=()=>{
-    if(tries>=4 || getFSState()) return;
-    tries++;
-    enterFullscreen(true).then(ok=>{ if(ok) tries=4; });
+  let lastTry = 0;
+  const goFull = ()=>{
+    if(getFSState()) return;
+    const now = Date.now();
+    if(now - lastTry < 650) return;   // 同一次触摸的多事件去重，不阻塞后续点击
+    lastTry = now;
+    enterFullscreen(false);
   };
-  // ① 有的内置浏览器/桌面允许加载即全屏（普通浏览器会因无手势静默失败）
+  // ① 有的内置浏览器允许加载即全屏（普通浏览器会因无手势静默失败）
   try{ enterFullscreen(); }catch(_){}
-  // ② 前几次交互兜底：capture 抢在按钮 preventDefault 之前；失败后仍允许后续点击重试
+  // ② 任意首次交互即尝试全屏，不必等到点「开始游戏」
   ['touchstart','pointerdown','mousedown','keydown'].forEach(t=>{
     addEventListener(t, goFull, {capture:true, passive:true});
   });
+  // ③ 内嵌预览 / 无全屏 API 时，标题页常驻明确引导，避免用户以为游戏没全屏
+  let inFrame = false;
+  try{ inFrame = window.self !== window.top; }catch(_){ inFrame = true; }
+  const canFS = !!(document.documentElement.requestFullscreen ||
+                   document.documentElement.webkitRequestFullscreen ||
+                   document.documentElement.mozRequestFullScreen);
+  if(inFrame || !canFS){
+    const t = document.getElementById('fstip');
+    if(t){
+      t.textContent = inFrame
+        ? '当前在聊天/预览窗口内，浏览器禁止全屏 · 请点右上角「⋯ → 在浏览器打开」'
+        : '当前浏览器不支持网页全屏（iPhone 需「分享 → 添加到主屏幕」后再打开）· 游戏已按满屏显示';
+      t.style.display = 'block';
+    }
+  }
 })();
 animate();
 // 调试出口（不影响玩法）
